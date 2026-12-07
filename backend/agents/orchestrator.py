@@ -16,7 +16,8 @@ from sqlalchemy import select
 from agents import deep_reasoning, explainer, harm_assessor, intake_agent, source_tracer
 from agents.context import AgentOutput, PipelineContext, clamp, norm_verdict
 from agents.grounding import drop_contradictions, ground_list
-from agents.uncertainty import build_checks, evidence_gaps, strong_source_count
+from agents import evidence_rules
+from agents.uncertainty import build_checks, evidence_gaps
 from config import settings
 from database import connection
 from database.models import Claim, KnownPattern, Source, confidence_band, utcnow
@@ -49,7 +50,9 @@ def decide_verdict(evidence: list[dict], model_output: dict) -> dict:
     """Honest-uncertainty gate. Pure function: returns {verdict, confidence, reasons}.
 
     The model's verdict stands only when the evidence can carry it. UNVERIFIED is returned if
-      - fewer than MIN_STRONG_SOURCES evidence items come from credibility tier 1 or 2, or
+      - the evidence rule (agents/evidence_rules.py) is not met: MIN_STRONG_SOURCES independent tier 1-2 sources
+        that agree with the verdict, or one official primary source that settles it, and no equally strong
+        disagreement, or
       - the model's confidence is below MIN_VERDICT_CONFIDENCE, or
       - the model found no contradictions but reports missing context.
     A model verdict of UNVERIFIED is never upgraded. When the gate downgrades a verdict,
@@ -60,15 +63,12 @@ def decide_verdict(evidence: list[dict], model_output: dict) -> dict:
     confidence = None if raw_conf is None else clamp(raw_conf)
     contradictions = model_output.get("contradictions_found") or []
     missing = model_output.get("missing_context") or []
-    strong = strong_source_count(evidence)
 
     reasons: list[str] = []
-    if strong < settings.MIN_STRONG_SOURCES:
-        plural = "s" if strong != 1 else ""
-        reasons.append(
-            f"Only {strong} high-credibility (tier 1-2) source{plural} found; "
-            f"at least {settings.MIN_STRONG_SOURCES} are needed for a definite verdict."
-        )
+    if verdict != "UNVERIFIED":
+        reasons += evidence_rules.check(evidence, verdict).reasons()
+    elif not evidence_rules.strong(evidence):
+        reasons.append("No relevant high-credibility (tier 1-2) source was found for this claim.")
     if confidence is None or confidence < settings.MIN_VERDICT_CONFIDENCE:
         reasons.append("The analysis was not confident enough to give a definite verdict.")
     if not contradictions and missing:
@@ -114,8 +114,12 @@ def apply_gate(ctx: PipelineContext) -> None:
     ctx.verdict = decision["verdict"]
     ctx.confidence = decision["confidence"]
     ctx.gate_reasons = decision["reasons"]
+    if ctx.search_status == "failed":
+        # Not "nothing was found": nothing could be searched. Said first, so the reader tries again later.
+        ctx.gate_reasons = ["The evidence search could not run (every search service failed or was unavailable), "
+                            "so this claim was not actually checked. Please try again later."] + ctx.gate_reasons
     ctx.evidence_gaps = evidence_gaps(
-        ctx.evidence, ctx.model_gaps + ctx.missing_context, ctx.input_type, ctx.provider_errors
+        ctx.evidence, ctx.model_gaps + ctx.missing_context, ctx.input_type, ctx.provider_errors, verdict=ctx.verdict
     )
     ctx.checks_to_do = build_checks(ctx.claim, ctx.raw_text, ctx.input_type, ctx.claim_type)
 
@@ -164,6 +168,27 @@ class Run:
                     await self.set_agent(idx, "running", "Retrying after an upstream error…")
         await self.set_agent(idx, "failed", f"Failed: {truncate(str(last_exc), 140)}")
         return False
+
+
+def fit_columns(model, **values):
+    """Build a row with every string cut to its column's declared length. PostgreSQL rejects a longer value and
+    the whole check failed with it (a fact-checker's rating sentence was longer than rating's 255 characters);
+    SQLite, used in tests, silently accepts it, so the limit is enforced here for both."""
+    columns = model.__table__.columns
+    for key, value in values.items():
+        length = getattr(columns[key].type, "length", None) if key in columns else None
+        if length and isinstance(value, str) and len(value) > length:
+            values[key] = truncate(value, length)
+    return model(**values)
+
+
+def clamp_columns(row) -> None:
+    """Cut every string attribute of an existing row to its column's declared length (see fit_columns)."""
+    for col in row.__table__.columns:
+        length = getattr(col.type, "length", None)
+        value = getattr(row, col.key, None)
+        if length and isinstance(value, str) and len(value) > length:
+            setattr(row, col.key, truncate(value, length))
 
 
 async def _known_patterns() -> list[dict]:
@@ -249,6 +274,7 @@ async def _persist(ctx: PipelineContext, run: Run, raw_text: str) -> Claim:
         claim.platform = ctx.platform
         claim.pattern_matches = ctx.pattern_matches
         claim.search_log = ctx.search_log
+        claim.search_status = ctx.search_status
         claim.image_info = ctx.image_info
         claim.claim_text = ctx.claim
         claim.language = ctx.language
@@ -278,11 +304,13 @@ async def _persist(ctx: PipelineContext, run: Run, raw_text: str) -> Claim:
         claim.harm_level = ctx.harm_level
         claim.harm_score = ctx.harm_score
         claim.harm_rationale = ctx.harm_rationale
+        clamp_columns(claim)  # model-written labels (language, claim type, harm type...) must fit their columns
         for e in ctx.evidence:
             s.add(
-                Source(
+                fit_columns(
+                    Source,
                     claim_id=ctx.request_id,
-                    name=truncate(e["name"] or "Unknown", 250),
+                    name=e["name"] or "Unknown",
                     url=e["url"],
                     title=e.get("title"),
                     snippet=truncate(e.get("snippet") or "", 600),
@@ -417,10 +445,24 @@ async def _pipeline(request_id: str, run: Run) -> None:
     await run.emit({"type": "result", "progress": 100, "result": stored.to_result()})
 
 
+# At most MAX_CONCURRENT_CHECKS checks run at once; the rest wait their turn. Every check makes several model calls
+# against one per-minute token budget, so a burst of checks all racing for it made every one of them slow or time
+# out, where taking turns lets each finish quickly.
+_slots: dict[int, asyncio.Semaphore] = {}
+
+
+def _check_slot() -> asyncio.Semaphore:
+    loop = id(asyncio.get_running_loop())
+    if loop not in _slots:
+        _slots[loop] = asyncio.Semaphore(max(1, settings.MAX_CONCURRENT_CHECKS))
+    return _slots[loop]
+
+
 async def run_pipeline(request_id: str) -> None:
     run = Run(request_id)
     try:
-        await asyncio.wait_for(_pipeline(request_id, run), timeout=PIPELINE_TIMEOUT)
+        async with _check_slot():  # waiting for a turn does not count against the timeout
+            await asyncio.wait_for(_pipeline(request_id, run), timeout=PIPELINE_TIMEOUT)
     except asyncio.TimeoutError:
         await _mark_failed(request_id, run, f"Analysis timed out after {PIPELINE_TIMEOUT}s")
     except PipelineError as exc:

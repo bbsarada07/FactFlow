@@ -164,3 +164,118 @@ def test_a_provider_that_just_failed_is_skipped_for_a_while(monkeypatch):
     monkeypatch.setattr(news_service, "_paused_until", {"DuckDuckGo": 0.0})
     asyncio.run(news_service.search_duckduckgo("c", errors=[]))
     assert calls == ["a", "c"]
+
+
+def test_long_source_fields_are_cut_to_fit_their_columns():
+    """Production (PostgreSQL) crashed whole checks with "value too long for type character varying(255)" when a
+    fact-checker's rating was a full sentence; SQLite in tests accepts any length, so the limit is checked here."""
+    from agents.orchestrator import fit_columns
+    from database.models import Source
+
+    row = fit_columns(Source, claim_id="c1", name="N" * 400, url="https://news.google.com/rss/articles/" + "x" * 900,
+                      origin="googlenews", tier=2, credibility=0.8, stance="REFUTES", rating="False: " + "r" * 600,
+                      published_at="2026-12-04" + " " * 100)
+    columns = Source.__table__.columns
+    for key in ("name", "rating", "published_at"):
+        assert len(getattr(row, key)) <= columns[key].type.length
+    assert len(row.url) > 900  # unlimited columns are left alone
+    assert row.rating.startswith("False: ")
+
+
+def _all_providers(monkeypatch, **overrides):
+    from agents import source_tracer
+
+    names = ("search_internal_kb", "search_gdelt", "search_factchecks", "search_newsapi", "search_duckduckgo",
+             "search_bing_news", "search_google_news")
+    mocks = {n: overrides.get(n, AsyncMock(return_value=[])) for n in names}
+    for n, m in mocks.items():
+        monkeypatch.setattr(source_tracer, n, m)
+    return mocks
+
+
+def _ctx(text="RBI will ban all 10 rupee coins from tomorrow"):
+    from agents.context import PipelineContext
+
+    ctx = PipelineContext(request_id="r", raw_text=text, input_type="text")
+    ctx.claim = text
+    return ctx
+
+
+def test_the_same_search_is_answered_from_the_cache_so_the_same_claim_gets_the_same_evidence(monkeypatch):
+    from agents import source_tracer
+
+    row = {"origin": "bingnews", "name": "ndtv.com", "url": "https://www.ndtv.com/rs10", "title": "All Rs 10 coins valid: RBI",
+           "snippet": "", "published_at": None}
+    bing = AsyncMock(return_value=[row])
+    _all_providers(monkeypatch, search_bing_news=bing)
+    first = asyncio.run(source_tracer._gather(_ctx()))
+    calls = bing.await_count
+    ctx = _ctx()
+    second = asyncio.run(source_tracer._gather(ctx))
+    assert bing.await_count == calls  # no second request
+    assert [r["url"] for r in first] == [r["url"] for r in second]
+    assert any(r["cached"] for r in ctx.search_log if r["provider"] == "Bing News")
+
+
+def test_a_failed_search_is_reported_as_failed_not_as_no_results(monkeypatch):
+    from agents import source_tracer
+
+    async def down(*a, errors=None, **k):
+        errors.append("Bing News search unavailable (HTTP 429)")
+        return []
+
+    _all_providers(monkeypatch, search_bing_news=down)
+    ctx = _ctx()
+    asyncio.run(source_tracer._gather(ctx))
+    statuses = {r["provider"]: r["status"] for r in ctx.search_log}
+    assert statuses["Bing News"] == "failed" and statuses["Google News"] == "no_results"
+    assert ctx.search_status == "partial"
+
+    source_tracer.clear_search_cache()
+    everything_down = {n: down for n in ("search_gdelt", "search_factchecks", "search_newsapi", "search_duckduckgo",
+                                         "search_bing_news", "search_google_news")}
+    _all_providers(monkeypatch, **everything_down)
+    ctx = _ctx()
+    asyncio.run(source_tracer._gather(ctx))
+    assert ctx.search_status == "failed"
+
+    from agents.orchestrator import apply_gate
+
+    ctx.verdict, ctx.confidence = "UNVERIFIED", 0.0
+    apply_gate(ctx)
+    assert ctx.gate_reasons[0].startswith("The evidence search could not run")
+
+
+def test_one_outlet_cannot_fill_the_list_before_other_publishers_are_heard():
+    from agents.source_tracer import publishers_first
+
+    rows = [{"url": f"https://www.news18.com/{i}", "tier": 2} for i in range(5)] + \
+           [{"url": "https://www.ndtv.com/a", "tier": 2}, {"url": "https://www.thehindu.com/b", "tier": 2}]
+    order = [r["url"] for r in publishers_first(rows)]
+    assert order[:3] == ["https://www.news18.com/0", "https://www.ndtv.com/a", "https://www.thehindu.com/b"]
+    assert len(order) == 7
+
+
+def test_only_a_few_checks_run_at_once_and_the_rest_wait_their_turn(monkeypatch):
+    from agents import orchestrator
+    from config import settings
+
+    monkeypatch.setattr(settings, "MAX_CONCURRENT_CHECKS", 2)
+    monkeypatch.setattr(orchestrator, "_slots", {})
+    running, peak = 0, 0
+
+    async def fake_pipeline(request_id, run):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.05)
+        running -= 1
+
+    monkeypatch.setattr(orchestrator, "_pipeline", fake_pipeline)
+    monkeypatch.setattr(orchestrator, "Run", lambda rid: None)
+
+    async def burst():
+        await asyncio.gather(*(orchestrator.run_pipeline(f"r{i}") for i in range(6)))
+
+    asyncio.run(burst())
+    assert peak == 2
