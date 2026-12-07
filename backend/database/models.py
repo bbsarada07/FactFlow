@@ -114,7 +114,8 @@ class Claim(Base):
     claim_type: Mapped[str | None] = mapped_column(String(32))
     urgency: Mapped[str | None] = mapped_column(String(16))
     pattern_matches: Mapped[list] = mapped_column(JSON, default=list)
-    search_log: Mapped[list] = mapped_column(JSON, default=list)  # provider, query, results, domains, error
+    search_log: Mapped[list] = mapped_column(JSON, default=list)  # provider, query, results, status, ms, error
+    search_status: Mapped[str | None] = mapped_column(String(16))  # complete | partial | failed
     image_info: Mapped[dict | None] = mapped_column(JSON)  # screenshot reader, label and visible cues (display only)
 
     # Verdict
@@ -235,6 +236,7 @@ class Claim(Base):
             "claim_type": self.claim_type,
             "pattern_matches": self.pattern_matches or [],
             "search_log": self.search_log or [],
+            "search_status": self.search_status,
             "image_info": self.image_info,
             "summary": self.summary,
             "summary_local": self.summary_local,

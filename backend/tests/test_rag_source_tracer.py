@@ -53,7 +53,7 @@ def test_source_tracer_retrieves_internal_kb_scheme(db_url, monkeypatch):
                 tokens=100,
             )
 
-        monkeypatch.setattr("agents.source_tracer.call_nano", fake_tracer_nano)
+        monkeypatch.setattr("agents.source_tracer.call_judge", fake_tracer_nano)
 
         claim_text = "Government launched PM Surya Ghar Muft Bijli Yojana offering 300 units free electricity rooftop solar subsidy"
         ctx = PipelineContext(
@@ -173,7 +173,7 @@ def test_internal_hit_not_automatically_trusted(db_url, monkeypatch):
                 tokens=100,
             )
 
-        monkeypatch.setattr("agents.source_tracer.call_nano", fake_tracer_nano)
+        monkeypatch.setattr("agents.source_tracer.call_judge", fake_tracer_nano)
 
         claim_text = "PM Surya Ghar rooftop solar scheme gives free electric cars to all citizens"
         ctx = PipelineContext(

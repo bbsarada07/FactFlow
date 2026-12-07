@@ -46,6 +46,7 @@ async def run(ctx: PipelineContext) -> AgentOutput:
         SYSTEM,
         PROMPT.format(today=ctx.today, patterns=patterns, text=untrusted(ctx.raw_text[:4000], "content"), claim_types=", ".join(CLAIM_TYPES)),
         max_tokens=700,
+        temperature=0.0,  # the same forward must yield the same claim and searches every time
     )
     d = res.data
 

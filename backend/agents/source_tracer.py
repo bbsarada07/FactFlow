@@ -7,6 +7,8 @@ S1..Sn that every later agent must cite. Provider failures are recorded for the 
 """
 import asyncio
 import re
+import time
+from collections import OrderedDict
 from datetime import date, timedelta
 
 from agents.context import (
@@ -21,8 +23,10 @@ from agents.context import (
 )
 from agents.grounding import assign_refs, remap_candidate_citations
 from agents.query_variants import expand_queries, gdelt_query, keyword_query, variant_queries
+from loguru import logger
+
 from config import settings
-from models.groq_client import LLMJSONError, call_nano
+from models.groq_client import LLMJSONError, call_judge
 from database import connection
 from services.factcheck_service import search_factchecks
 from services.news_service import (
@@ -37,7 +41,34 @@ from services.news_service import (
 from services.tiers import TIER_SCORE, domain_of, tier_for
 from shield.kb.retrieve import retrieve
 
-MAX_CANDIDATES = 16
+MAX_CANDIDATES = 12  # each candidate costs tokens in the judgement call; 12 keeps it within free-tier limits
+# Fact-checks are supplementary evidence: at most this many of the candidates, so news coverage is always judged too.
+MAX_FACTCHECK_CANDIDATES = 5
+
+# Searches that answered, reused for SEARCH_CACHE_HOURS: the same claim gets the same evidence (and so the same
+# verdict) instead of whatever a rate-limited provider happens to return later in the day.
+_CACHE: "OrderedDict[tuple, tuple[float, list[dict]]]" = OrderedDict()
+_CACHE_MAX = 500
+
+
+def clear_search_cache() -> None:
+    _CACHE.clear()
+
+
+def _cache_get(key: tuple) -> list[dict] | None:
+    hit = _CACHE.get(key)
+    if hit is None or time.monotonic() - hit[0] > settings.SEARCH_CACHE_HOURS * 3600:
+        _CACHE.pop(key, None)
+        return None
+    _CACHE.move_to_end(key)
+    return [dict(r) for r in hit[1]]
+
+
+def _cache_put(key: tuple, rows: list[dict]) -> None:
+    _CACHE[key] = (time.monotonic(), [dict(r) for r in rows])
+    _CACHE.move_to_end(key)
+    while len(_CACHE) > _CACHE_MAX:
+        _CACHE.popitem(last=False)
 _YEAR = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
 SYSTEM = """You are the Source Tracer agent of FactFlow, a misinformation forensics system.
@@ -56,6 +87,9 @@ Tasks:
    SUPPORTS = the source shows the claim is true; REFUTES = the source shows the claim is false; NEUTRAL = neither.
    Judge stance against the CLAIM as written, not against the rumour in general.
    Relevance means "useful for judging this claim": 0.9+ addresses this exact claim; 0.6-0.8 debunks or reports the same rumour, a close variant of it, or its central premise (e.g. a fact-check of earlier child-kidnapping rumours is relevant to a new child-kidnapping forward); 0.3-0.5 related background; below 0.3 unrelated.
+   An official statement, ruling, data release or news report that settles the claim's core assertion is highly relevant (0.8+) even if it never mentions the rumour: "RBI says all Rs 10 coins are valid legal tender" REFUTES "RBI will ban Rs 10 coins"; reports of the event happening SUPPORT a claim that it happened.
+   A fact-check of a DIFFERENT rumour on the same topic (for example a fake rule about the same banknote) is NEUTRAL toward this claim, not REFUTES.
+   If the claim is too vague to check (no specific event, place, date, person or figure that a source could confirm or deny, e.g. "banks may close soon", "something big will happen"), the verdict is UNVERIFIED even if loosely related news exists, and such news is NEUTRAL.
 2. Reach a preliminary verdict: one of {verdicts}.
    - FALSE: the core claim is wrong. TRUE: accurate. MISLEADING: real elements but distorted, out of context, exaggerated, or old media presented as new.
    - UNVERIFIED: no reliable evidence either way (typical for brand-new events with no coverage). SATIRE: obviously a joke or parody.
@@ -156,16 +190,33 @@ async def search_internal_kb(query: str, errors: list[str] | None = None) -> lis
 
 
 def _logged(ctx: PipelineContext, provider: str, query: str, fn, *args):
-    """Run one provider search and record provider, query, result count, top domains and error."""
+    """Run one provider search and record provider, query, result count, status, time, top domains and error.
+
+    status: ok (results), no_results (the search ran and found nothing), failed (error, timeout, refused) or
+    skipped (paused after a recent failure). Only ok and no_results answers are cached."""
 
     async def run() -> list[dict]:
         errs: list[str] = []
-        rows = await fn(*args, errors=errs)
+        key = (id(fn), provider, repr(args))
+        t0 = time.perf_counter()
+        rows = _cache_get(key)
+        cached = rows is not None
+        if rows is None:
+            rows = await fn(*args, errors=errs)
+            if not errs:
+                _cache_put(key, rows)
+        if errs:
+            status = "skipped" if all("paused" in e for e in errs) else "failed"
+        else:
+            status = "ok" if rows else "no_results"
         ctx.search_log.append(
             {
                 "provider": provider,
                 "query": query,
                 "results": len(rows),
+                "status": status,
+                "ms": int((time.perf_counter() - t0) * 1000),
+                "cached": cached,
                 "domains": [tier_domain(r.get("tier_url") or r["url"]) for r in rows[:8]],
                 "error": errs[0] if errs else None,
             }
@@ -174,6 +225,30 @@ def _logged(ctx: PipelineContext, provider: str, query: str, fn, *args):
         return rows
 
     return run()
+
+
+def publishers_first(items: list[dict]) -> list[dict]:
+    """Keep the order, but put each publisher's first item before anyone's second: independent confirmation needs
+    different publishers, and a list cut to its top entries should not be filled by one outlet."""
+    from agents.evidence_rules import publisher
+
+    seen: set[str] = set()
+    first, rest = [], []
+    for r in items:
+        key = publisher(r)
+        (rest if key in seen else first).append(r)
+        seen.add(key)
+    return first + rest
+
+
+def search_status(search_log: list[dict]) -> str:
+    """complete: every external search answered (results or none); partial: some failed or were skipped;
+    failed: not one external search could run, so the claim was not actually checked."""
+    rows = [r for r in search_log if r.get("provider") != "Internal KB" and r.get("status")]
+    if not rows:
+        return "complete"
+    broken = [r for r in rows if r["status"] in ("failed", "skipped")]
+    return "failed" if len(broken) == len(rows) else "partial" if broken else "complete"
 
 
 def tier_domain(url: str) -> str:
@@ -205,6 +280,8 @@ async def _gather(ctx: PipelineContext) -> list[dict]:
         _logged(ctx, "DuckDuckGo", base, search_duckduckgo, base),
         _logged(ctx, "Bing News", news_q, search_bing_news, news_q),
         _logged(ctx, "Google News", news_q, search_google_news, news_q),
+        # Rumours are answered by "Fact check: ..." articles, which a search for the rumour's own words often misses.
+        _logged(ctx, "Google News", f"{fc_q} fact check", search_google_news, f"{fc_q} fact check"),
     ]
     if base.lower() != news_q.lower():
         tasks.append(_logged(ctx, "Bing News", base, search_bing_news, base))
@@ -240,7 +317,19 @@ async def _gather(ctx: PipelineContext) -> list[dict]:
     ctx.scanned_count = len(items)
     origin_rank = {"internal": 0, "factcheck": 1, "bingnews": 2, "gdelt": 2, "googlenews": 3, "newsapi": 3, "duckduckgo": 4}
     items.sort(key=lambda r: (r["tier"], origin_rank.get(r["origin"], 4)))
-    return items[:MAX_CANDIDATES]
+    picked, factchecks = [], 0
+    for r in items:
+        if r["origin"] == "factcheck":
+            if factchecks >= MAX_FACTCHECK_CANDIDATES:
+                continue
+            factchecks += 1
+        picked.append(r)
+    picked = publishers_first(picked)
+    ctx.search_status = search_status(ctx.search_log)
+    logger.info(f"[{ctx.request_id}] evidence search {ctx.search_status}: " + "; ".join(
+        f"{r['provider']}={r.get('status')}/{r['results']}/{r.get('ms')}ms" + (" cached" if r.get("cached") else "")
+        for r in ctx.search_log))
+    return picked[:MAX_CANDIDATES]
 
 
 async def run(ctx: PipelineContext) -> AgentOutput:
@@ -276,7 +365,7 @@ def _no_evidence(ctx: PipelineContext, scanned: int) -> AgentOutput:
 
 async def _assess(ctx: PipelineContext, candidates: list[dict]) -> AgentOutput:
     """Model call + parsing for run()."""
-    res = await call_nano(
+    res = await call_judge(
         SYSTEM,
         PROMPT.format(
             today=ctx.today,
@@ -286,7 +375,8 @@ async def _assess(ctx: PipelineContext, candidates: list[dict]) -> AgentOutput:
             evidence=ctx.evidence_block(),
             verdicts=", ".join(VERDICTS),
         ),
-        max_tokens=1600,
+        max_tokens=1200,
+        temperature=0.0,  # the same evidence must get the same judgement
     )
     d = res.data
 
@@ -313,7 +403,7 @@ async def _assess(ctx: PipelineContext, candidates: list[dict]) -> AgentOutput:
         ev["credibility"] = round(TIER_SCORE[ev["tier"]] * (0.6 + 0.4 * relevance), 2)
         kept.append(ev)
     kept.sort(key=lambda e: (-e["credibility"], e["tier"]))
-    ctx.evidence = kept[:8]
+    ctx.evidence = publishers_first(kept)[:8]
     mapping = assign_refs(ctx.evidence)
 
     if not ctx.evidence:

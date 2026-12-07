@@ -46,7 +46,14 @@ class Settings(BaseSettings):
 
     # Source credibility tiers: fixed allow-lists (comma-separated domains), never model-assigned.
     # Suffix entries starting with "." match any domain ending in them.
-    TIER_1_DOMAINS: str = "aninews.in,pib.gov.in,ptinews.com,reuters.com,apnews.com,who.int,rbi.org.in,.gov.in,.nic.in"
+    TIER_1_DOMAINS: str = (
+        "aninews.in,pib.gov.in,ptinews.com,reuters.com,apnews.com,who.int,rbi.org.in,npci.org.in,.gov.in,.nic.in,"
+        "olympics.com,icc-cricket.com"
+    )
+    # Official primary sources: the bodies that issue the rules, statements and data claims are about. One of these
+    # that directly establishes a claim is enough for a verdict (agents/evidence_rules.py); wire services and
+    # newsrooms are not on this list, because they report what these bodies said.
+    PRIMARY_DOMAINS: str = "pib.gov.in,rbi.org.in,npci.org.in,who.int,.gov.in,.nic.in,olympics.com,icc-cricket.com"
     # Tier 2 = established national newsrooms and IFCN-certified fact-checkers (Vishvas News, Fact Crescendo,
     # NewsMeter, The Logical Indian, Youturn and India Today's fact-check desk are IFCN signatories like Alt News,
     # BOOM and Factly). Without them a rumour refuted by six certified fact-checkers counted one strong source.
@@ -56,7 +63,10 @@ class Settings(BaseSettings):
         "afp.com,newschecker.in,thequint.com,snopes.com,"
         "vishvasnews.com,factcrescendo.com,newsmeter.in,thelogicalindian.com,youturn.in,indiatoday.in,"
         "hindustantimes.com,livemint.com,economictimes.indiatimes.com,business-standard.com,thehindubusinessline.com,"
-        "deccanherald.com,newindianexpress.com,theprint.in,scroll.in,bbc.com,bbc.co.uk"
+        "deccanherald.com,newindianexpress.com,theprint.in,scroll.in,bbc.com,bbc.co.uk,"
+        "telegraphindia.com,deccanchronicle.com,tribuneindia.com,outlookindia.com,thestatesman.com,firstpost.com,"
+        "moneycontrol.com,businesstoday.in,financialexpress.com,wionews.com,freepressjournal.in,indiatvnews.com,"
+        "abplive.com,espncricinfo.com"
     )
     TIER_4_DOMAINS: str = (
         "facebook.com,twitter.com,x.com,instagram.com,youtube.com,tiktok.com,reddit.com,quora.com,medium.com,"
@@ -98,10 +108,12 @@ class Settings(BaseSettings):
     # Pipeline behaviour
     DEEP_REASONING_THRESHOLD: float = 0.85
     MAX_REQUESTS_PER_MINUTE: int = 10
+    MAX_CONCURRENT_CHECKS: int = 2  # fact-checks running at once; the rest queue (shared model rate limits)
     MAX_CLAIM_CHARS: int = 4000
 
     # Honest-uncertainty gate
-    MIN_STRONG_SOURCES: int = 2  # tier 1-2 sources required for a definitive verdict
+    MIN_STRONG_SOURCES: int = 2  # independent tier 1-2 sources that agree with a verdict (agents/evidence_rules.py)
+    SEARCH_CACHE_HOURS: float = 6.0  # a search that answered is reused for this long: same claim, same evidence
     MIN_VERDICT_CONFIDENCE: float = 0.6
 
     # Public registry / repeat detection
@@ -143,6 +155,7 @@ class Settings(BaseSettings):
     MAIL_SEND_DELAY_SECONDS: int = 120
     MAIL_APPROVAL_TTL_HOURS: int = 72  # how long a "Needs you" item from the mail agent stays open
     AUTO_REPLY_MAX_CHARS: int = 1200
+    AUTO_SEND_MAX_PER_DAY: int = 20  # messages the agent may queue on its own per user per 24 h; the rest wait for you
     MAX_FILE_BYTES: int = 10 * 1024 * 1024  # files in "My files" that the agent may send
     MAX_FILES_PER_USER: int = 50
     MAIL_SENT_SCAN_PER_SYNC: int = 20  # sent messages checked for leaks per sync

@@ -163,29 +163,19 @@ async def search_gdelt(query: str, date_params: dict, limit: int = 15, errors: l
 
 
 def _ddg_sync(query: str, limit: int) -> tuple[list[dict], list[str]]:
+    """Web results through the ddgs metasearch library. Its own DuckDuckGo backend now answers "no results" to
+    automated requests, so "auto" falls through to other engines one by one; from a cloud host those refuse too,
+    which is why this step used to run out of time. News comes from Bing News and Google News instead."""
     out: list[dict] = []
     failures: list[str] = []
-    with DDGS(timeout=8) as ddg:
-        for vertical in ("text", "news"):
-            try:
-                if vertical == "text":
-                    rows = ddg.text(query, region="in-en", max_results=limit) or []
-                    out += [
-                        {"origin": "duckduckgo", "name": domain_of(r.get("href", "")), "url": r.get("href", ""),
-                         "title": r.get("title"), "snippet": r.get("body", ""), "published_at": None}
-                        for r in rows
-                    ]
-                else:
-                    rows = ddg.news(query, region="in-en", max_results=max(3, limit // 2)) or []
-                    out += [
-                        {"origin": "duckduckgo", "name": r.get("source") or domain_of(r.get("url", "")),
-                         "url": r.get("url", ""), "title": r.get("title"), "snippet": r.get("body", ""),
-                         "published_at": r.get("date")}
-                        for r in rows
-                    ]
-            except Exception as exc:  # noqa: BLE001
-                if "no results found" not in str(exc).lower():
-                    failures.append(failure_reason(exc))
+    try:
+        with DDGS(timeout=5) as ddg:
+            rows = ddg.text(query, region="in-en", max_results=limit) or []
+        out = [{"origin": "duckduckgo", "name": domain_of(r.get("href", "")), "url": r.get("href", ""),
+                "title": r.get("title"), "snippet": r.get("body", ""), "published_at": None} for r in rows]
+    except Exception as exc:  # noqa: BLE001
+        if "no results found" not in str(exc).lower():
+            failures.append(failure_reason(exc))
     return [r for r in out if r["url"]], failures
 
 
@@ -194,7 +184,7 @@ async def search_duckduckgo(query: str, limit: int = 6, errors: list[str] | None
     if DDGS is None or _paused("DuckDuckGo", errors):
         return []
     try:
-        rows, failures = await asyncio.wait_for(asyncio.to_thread(_ddg_sync, query, limit), timeout=20)
+        rows, failures = await asyncio.wait_for(asyncio.to_thread(_ddg_sync, query, limit), timeout=12)
     except Exception as exc:  # noqa: BLE001
         record_failure(errors, "DuckDuckGo", failure_reason(exc))
         _pause("DuckDuckGo")

@@ -52,6 +52,9 @@ def no_live_news_search(monkeypatch):
 
     for name in ("search_bing_news", "search_google_news"):
         monkeypatch.setattr(f"agents.source_tracer.{name}", AsyncMock(return_value=[]))
+    from agents import source_tracer
+
+    source_tracer.clear_search_cache()  # every test starts with no remembered search results
 
 
 @pytest.fixture(autouse=True)

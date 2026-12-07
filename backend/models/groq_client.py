@@ -243,6 +243,23 @@ async def call_nano(system: str, user: str, max_tokens: int = 1500, temperature:
         raise LLMError(f"Nano model call failed: {exc}") from exc
 
 
+async def call_judge(system: str, user: str, max_tokens: int = 1600, temperature: float = 0.2) -> LLMResult:
+    """The larger model, for the judgement that decides a verdict: which evidence is relevant and what it shows.
+    The fast model was too stingy there (it marked "All 14 types of Rs 10 coin valid: RBI" as unrelated to a claim
+    that Rs 10 coins are being banned). It runs at low reasoning effort to stay quick, and a rate-limited call falls
+    back to the fast model, which has its own per-minute budget."""
+    if not settings.ULTRA_MODEL or settings.ULTRA_MODEL == settings.NANO_MODEL:
+        return await call_nano(system, user, max_tokens=max_tokens, temperature=temperature)
+    try:
+        return await _chat_json_no_rate_wait(settings.ULTRA_MODEL, settings.NANO_REASONING_EFFORT, system, user,
+                                             max_tokens, temperature)
+    except openai.RateLimitError:
+        logger.info(f"{settings.ULTRA_MODEL} is rate limited; using {settings.NANO_MODEL} for this judgement")
+        return await call_nano(system, user, max_tokens=max_tokens, temperature=temperature)
+    except openai.APIError as exc:
+        raise LLMError(f"Judge model call failed: {exc}") from exc
+
+
 async def _nano_waiting(system: str, user: str, max_tokens: int, temperature: float) -> LLMResult:
     try:
         return await _chat_json(settings.NANO_MODEL, settings.NANO_REASONING_EFFORT, system, user, max_tokens, temperature)

@@ -56,7 +56,7 @@ def env(db_url, monkeypatch):
     monkeypatch.setattr("agents.intake_agent.call_nano", fake("intake", {
         "claim": "Boiled papaya leaf water cures dengue", "language": "en", "claim_type": "HEALTH",
         "urgency": "HIGH", "search_queries": ["papaya leaf dengue cure fact check"], "fact_check_query": "papaya dengue"}))
-    monkeypatch.setattr("agents.source_tracer.call_nano", fake("tracer", {
+    monkeypatch.setattr("agents.source_tracer.call_judge", fake("tracer", {
         "assessments": [{"i": 1, "relevance": 0.9, "stance": "REFUTES"}], "verdict": "FALSE", "confidence": 0.9,
         "summary": "PIB Fact Check says papaya leaf water does not cure dengue [1].",
         "reasoning": ["PIB Fact Check refutes it [1]."], "fact": "Papaya leaf water does not cure dengue [1].",

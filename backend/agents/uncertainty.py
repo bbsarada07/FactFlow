@@ -46,8 +46,10 @@ def is_fact_check(item: dict) -> bool:
 
 
 def strong_source_count(evidence: list[dict]) -> int:
-    """Number of evidence items from credibility tier 1 or 2."""
-    return sum(1 for e in evidence if e.get("tier") in STRONG_TIERS)
+    """Independent, relevant tier 1-2 sources, counted by the same rule the verdict gate uses (evidence_rules)."""
+    from agents import evidence_rules
+
+    return evidence_rules.independent_count(evidence_rules.strong(evidence))
 
 
 def build_checks(claim: str, raw_text: str, input_type: str, claim_type: str) -> list[dict]:
@@ -89,7 +91,7 @@ def build_checks(claim: str, raw_text: str, input_type: str, claim_type: str) ->
 
 
 def evidence_gaps(evidence: list[dict], model_gaps: list[str], input_type: str,
-                  provider_errors: list[str] | None = None) -> list[str]:
+                  provider_errors: list[str] | None = None, verdict: str | None = None) -> list[str]:
     """Combine detected gaps, search-provider failures and the model's stated gaps.
 
     Provider failures come first and are never truncated away: a search that could not run
@@ -101,7 +103,9 @@ def evidence_gaps(evidence: list[dict], model_gaps: list[str], input_type: str,
         gaps.append("No relevant source found")
     elif strong_source_count(evidence) == 0:
         gaps.append("No high-credibility (tier 1–2) source found")
-    if not any(is_fact_check(e) for e in evidence):
+    # Fact-checks are supplementary: a verdict settled by other credible sources needs none, so their absence is a
+    # gap only when the claim stayed unverified.
+    if verdict in (None, "UNVERIFIED") and not any(is_fact_check(e) for e in evidence):
         gaps.append("No published fact-check found")
     if input_type == "image":
         gaps.append("Image origin unknown")

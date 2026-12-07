@@ -117,6 +117,9 @@ class PipelineContext:
     scanned_count: int = 0
     provider_errors: list[str] = field(default_factory=list)
     search_log: list[dict] = field(default_factory=list)
+    # complete = every search answered; partial = some failed or were paused; failed = none could run.
+    # "No results" is an answer: a search that ran and found nothing is not a failure.
+    search_status: str = "complete"
     image_info: dict | None = None  # screenshot reader + cues; never sent to a reasoning model
 
     # Verdict (tracer preliminary, possibly replaced by deep reasoning)

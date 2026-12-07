@@ -20,7 +20,7 @@ PUBLIC_FIGURE = "Union Finance Minister Nirmala Sitharaman said the GST Council 
 
 MODEL_TARGETS = [
     "agents.intake_agent.call_nano",
-    "agents.source_tracer.call_nano",
+    "agents.source_tracer.call_judge",
     "agents.deep_reasoning.call_ultra",
     "agents.explainer.call_nano",
     "agents.harm_assessor.call_nano",

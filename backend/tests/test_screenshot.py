@@ -36,7 +36,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr("api.verify.limiter", RateLimiter(1000))
     monkeypatch.setattr("api.verify.dispatch", lambda rid: dispatched.append(rid) or "test")
     reasoning = {}
-    for target in ("agents.intake_agent.call_nano", "agents.source_tracer.call_nano", "agents.deep_reasoning.call_ultra",
+    for target in ("agents.intake_agent.call_nano", "agents.source_tracer.call_judge", "agents.deep_reasoning.call_ultra",
                    "agents.explainer.call_nano", "agents.harm_assessor.call_nano"):
         m = AsyncMock(side_effect=AssertionError(f"{target} must not be called"))
         monkeypatch.setattr(target, m)

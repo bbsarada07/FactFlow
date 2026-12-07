@@ -17,7 +17,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "ASYNC_DATABASE_URL", f"sqlite+aiosqlite:///{(tmp_path / 't.db').as_posix()}")
     monkeypatch.setattr(connection, "engine", None)
     monkeypatch.setattr(connection, "SessionLocal", None)
-    for target in ("agents.intake_agent.call_nano", "agents.source_tracer.call_nano"):
+    for target in ("agents.intake_agent.call_nano", "agents.source_tracer.call_judge"):
         monkeypatch.setattr(target, AsyncMock(side_effect=AssertionError("no pipeline runs in this test")))
     monkeypatch.setattr("api.verify.dispatch", lambda rid: "test")
     from api import verify as verify_api
