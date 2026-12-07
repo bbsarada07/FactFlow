@@ -92,9 +92,12 @@ AUTONOMY = ("auto", "drafts", "off")
 
 
 async def agent_settings(user_id: str) -> dict:
-    """How much the mail agent does on its own (default auto) and whether it sends a daily digest (default on)."""
+    """How much the mail agent does on its own and whether it sends a daily digest (default on).
+
+    A new account starts on "drafts": the agent writes replies but sends nothing until its owner either approves
+    each one or chooses "auto" in Settings. Sending on someone's behalf is opt-in, never a default."""
     row = await _row(user_id)
-    autonomy = row.autonomy if row is not None and row.autonomy in AUTONOMY else "auto"
+    autonomy = row.autonomy if row is not None and row.autonomy in AUTONOMY else "drafts"
     digest = True if row is None or row.digest_enabled is None else bool(row.digest_enabled)
     return {"autonomy": autonomy, "digest_enabled": digest,
             "last_digest_at": row.last_digest_at.isoformat() if row is not None and row.last_digest_at else None}

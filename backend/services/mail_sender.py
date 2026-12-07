@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from config import settings
 from database import connection
@@ -51,6 +51,14 @@ async def enqueue(user_id: str, *, to: str, subject: str, body: str, origin: str
         "outgoing_id": row.id, "to": row.to_addr, "files": len(row.file_ids or []), "origin": origin,
         "send_at": row.send_at.isoformat()}, user_id=user_id)
     return row
+
+
+async def automatic_sends_today(user_id: str) -> int:
+    """Messages the agent queued on its own in the last 24 hours (cancelled ones included: they still count)."""
+    since = utcnow() - timedelta(hours=24)
+    async with connection.session_factory()() as s:
+        return await s.scalar(select(func.count()).select_from(OutgoingMail).where(
+            OutgoingMail.user_id == user_id, OutgoingMail.origin == "agent", OutgoingMail.created_at >= since)) or 0
 
 
 async def list_outgoing(user_id: str, limit: int = 50) -> list[dict]:

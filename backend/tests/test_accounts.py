@@ -391,7 +391,7 @@ def test_files_outgoing_alerts_and_agent_settings_are_private(env):
     # B cannot attach A's file to a message
     assert b.post("/api/agent/compose/check", json={"to": "x@y.com", "body": "hi", "file_ids": [fid]}).status_code == 404
     assert a.put("/api/agent/settings", json={"autonomy": "drafts"}).json()["autonomy"] == "drafts"
-    assert b.get("/api/agent/settings").json()["autonomy"] == "auto"
+    assert b.get("/api/agent/settings").json()["autonomy"] == "drafts"  # B's own default, untouched by A
     assert b.get("/api/agent/outgoing").json()["items"] == [] and b.get("/api/agent/alerts").json()["items"] == []
     assert b.post("/api/agent/outgoing/not-yours/cancel").status_code == 404
 

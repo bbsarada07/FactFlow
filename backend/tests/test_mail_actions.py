@@ -45,6 +45,8 @@ def gm(mail_env, monkeypatch):
     connect(mail_env)
     sync(mail_env, mode="rules")
     monkeypatch.setattr(mail_env.settings, "MAIL_SEND_DELAY_SECONDS", 120)
+    # A new account starts on "drafts"; these tests are about what the agent does once its owner chose "auto".
+    assert mail_env.client.put("/api/agent/settings", json={"autonomy": "auto"}).json()["autonomy"] == "auto"
     return mail_env
 
 
@@ -331,3 +333,38 @@ def test_an_invitation_waits_for_the_user_even_from_a_contact(gm):
     step = send_step(task)
     assert step["status"] == "awaiting_approval"
     assert any("meeting or invitation" in w for w in step["result"]["why_not"])
+
+
+# ------------------------------------------------------------------------------------- stricter by default
+
+
+def test_a_new_account_starts_on_drafts_only(mail_env):
+    assert mail_env.client.get("/api/agent/settings").json()["autonomy"] == "drafts"
+
+
+def test_a_forged_contact_gets_no_automatic_reply(gm):
+    """Anyone can type a contact's address into "From"; only a sender whose DKIM and DMARC pass is answered alone."""
+    learn_contact(gm, TEAM)
+    task = deliver(gm, raw_mail(TEAM, "Status update", "Hi, can you finish the slides by Friday? Please reply.", auth="fail"))
+    step = send_step(task)
+    assert step is None or step["status"] != "executed"
+    assert outgoing(gm) == []
+
+
+def test_a_trusted_domain_alone_does_not_earn_an_automatic_reply(gm):
+    """northwindtraders.com is a trusted domain, but nobody there has been written to yet."""
+    task = deliver(gm, raw_mail(TEAM, "Status update", "Hi, can you finish the slides by Friday? Please reply."))
+    step = send_step(task)
+    assert step is not None and step["status"] != "executed"
+    assert "you have not written to this sender before" in step["result"]["why_not"]
+    assert outgoing(gm) == []
+
+
+def test_automatic_sends_stop_at_the_daily_limit(gm, monkeypatch):
+    monkeypatch.setattr(gm.settings, "AUTO_SEND_MAX_PER_DAY", 1)
+    learn_contact(gm, TEAM)
+    deliver(gm, raw_mail(TEAM, "One", "Can you finish the slides by Friday? Please reply."))
+    second = send_step(deliver(gm, raw_mail(TEAM, "Two", "Can you also send the agenda by Monday? Please reply.")))
+    assert len(outgoing(gm)) == 1
+    assert second is not None and second["status"] != "executed"
+    assert any("on its own today" in w for w in second["result"]["why_not"])

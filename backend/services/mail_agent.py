@@ -322,11 +322,8 @@ async def _plan_reply(task: MailTask, v: UnifiedVerdict) -> Step | None:
     if not d.needs_reply or not d.reply:
         return None
 
-    cfg = await runtime_settings.policy_for(task.user_id)
     contacts = await mail_sender.known_contacts(task.user_id)
     a = v.components.authenticity
-    domain = sender.rpartition("@")[2]
-    trusted_domain = any(domain == x or domain.endswith("." + x) for x in cfg.allowed_domains)
     why_not = []
     if agent["autonomy"] != "auto":
         why_not.append("your agent is set to drafts only")
@@ -340,8 +337,14 @@ async def _plan_reply(task: MailTask, v: UnifiedVerdict) -> Step | None:
         why_not.append("replies are redirected to a different address")
     if a.lookalikes:
         why_not.append("the sender's domain imitates another")
-    if sender not in contacts and not trusted_domain:
+    if sender not in contacts:
+        # A trusted domain is not enough: only people you have actually written to get an automatic answer.
         why_not.append("you have not written to this sender before")
+    if not (a.dkim == "pass" and a.dmarc == "pass"):
+        # A forged "From" can copy a contact's address; only a verified sender gets anything sent automatically.
+        why_not.append("the sender's identity is not verified (DKIM and DMARC must both pass)")
+    if await mail_sender.automatic_sends_today(task.user_id) >= settings.AUTO_SEND_MAX_PER_DAY:
+        why_not.append(f"your agent already sent {settings.AUTO_SEND_MAX_PER_DAY} messages on its own today")
     if not d.routine:
         why_not.append("the request is not routine" + (f" ({d.reason})" if d.reason else ""))
     if notes.meeting is not None:
@@ -356,8 +359,6 @@ async def _plan_reply(task: MailTask, v: UnifiedVerdict) -> Step | None:
         if match.file is not None:
             if not match.file.shareable:
                 why_not.append(f"{match.file.filename} is not marked OK to share")
-            if not (a.dkim == "pass" and a.dmarc == "pass"):
-                why_not.append("the sender's identity is not verified (DKIM and DMARC must pass to send a file)")
             result.update(file_id=match.file.id, filename=match.file.filename, auto_file=not why_not, why_not=why_not)
             return rules.new_step("send_file", target=sender).model_copy(update={"result": result})
         why_not.append(f"the email asks for a file, but {match.reason}")
