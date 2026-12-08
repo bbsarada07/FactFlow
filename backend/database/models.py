@@ -727,6 +727,10 @@ class UserSettings(Base):
     autonomy: Mapped[str | None] = mapped_column(String(16))
     digest_enabled: Mapped[bool | None] = mapped_column(Boolean)
     last_digest_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The user's own pause (services/agent_guard.py): set by "Stop everything" or by the behaviour monitor.
+    paused_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    paused_reason: Mapped[str | None] = mapped_column(String(300))
+    paused_by: Mapped[str | None] = mapped_column(String(32))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
@@ -795,6 +799,9 @@ class OutgoingMail(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     provider_message_id: Mapped[str | None] = mapped_column(String(128))
     error: Mapped[str | None] = mapped_column(Text)
+    # HMAC over what was approved to be sent (who, what, which files, from which step). The dispatcher refuses a
+    # message whose seal does not match, so nothing can be changed between the decision and the send.
+    seal: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     def to_dict(self) -> dict:

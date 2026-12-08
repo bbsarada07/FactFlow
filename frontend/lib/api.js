@@ -56,7 +56,9 @@ export const streamUrl = (id) => `${API_URL}/api/stream/${id}`;
 // ------------------------------------------------------------------------------------------- account
 
 export const getMailStatus = () => api("/api/mail/status").then((r) => r.data);
-export const connectGmail = () => api("/api/mail/gmail/connect", { method: "POST" }).then((r) => r.data);
+// access "read" (default, least privilege) or "act" (read, label, archive and send)
+export const connectGmail = (access = "read") =>
+  api("/api/mail/gmail/connect", { method: "POST", body: JSON.stringify({ access }) }).then((r) => r.data);
 export const syncMail = () => api("/api/mail/sync", { method: "POST", body: "{}" }).then((r) => r.data);
 export const disconnectGmail =() => api("/api/mail/gmail/disconnect", { method: "POST" }).then((r) => r.data);
 export const setMailProvider = (provider) =>
@@ -96,5 +98,11 @@ export const checkCompose = (msg) =>
 export const sendCompose = (msg) =>
   api("/api/agent/compose/send", { method: "POST", body: JSON.stringify(msg) }).then((r) => r.data);
 export const deleteAccount = () => api("/api/account", { method: "DELETE" }).then((r) => r.data);
+export const getAgentStatus = () => api("/api/agent/status").then((r) => r.data);
+export const stopAgent = () => api("/api/agent/stop", { method: "POST" }).then((r) => r.data);
+export const resumeAgent = () => api("/api/agent/resume", { method: "POST" }).then((r) => r.data);
+export const getGlobalPause = () => api("/api/admin/agents").then((r) => r.data);
+export const setGlobalPause = (paused, reason = "") =>
+  api("/api/admin/agents", { method: "PUT", body: JSON.stringify({ paused, reason }) }).then((r) => r.data);
 export const shareVerdict = (requestId) => api(`/api/result/${requestId}/share`, { method: "POST" }).then((r) => r.data);
 export const unshareVerdict = (requestId) => api(`/api/result/${requestId}/share`, { method: "DELETE" }).then((r) => r.data);

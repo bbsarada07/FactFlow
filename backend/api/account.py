@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select
 
 from database import connection
 from database.models import WhatsAppLink, WhatsAppLinkCode, utcnow
-from services import auth, shield_runtime
+from services import agent_guard, auth, shield_runtime
 from services.auth import CurrentUser
 
 router = APIRouter(prefix="/api/account", tags=["account"])
@@ -30,6 +30,8 @@ async def new_extension_token(body: ExtensionTokenRequest | None = None, user: C
     extension directly (no copy and paste)."""
     row, token = await auth.create_extension_token(user.id, (body or ExtensionTokenRequest()).label)
     await shield_runtime.audit().append(user.actor, "extension_connected", {"token_id": row.id}, user_id=user.id)
+    await agent_guard.security_change(user.id, user.actor, "A browser extension was connected to your account",
+                                      {"token_id": row.id})
     return {**row.to_dict(), "token": token}
 
 

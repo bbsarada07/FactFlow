@@ -181,7 +181,7 @@ def _ddg_sync(query: str, limit: int) -> tuple[list[dict], list[str]]:
 
 async def search_duckduckgo(query: str, limit: int = 6, errors: list[str] | None = None) -> list[dict]:
     """DuckDuckGo text + news verticals. 'No results' is an empty answer, not a failure."""
-    if DDGS is None or _paused("DuckDuckGo", errors):
+    if DDGS is None or not settings.DUCKDUCKGO_ENABLED or _paused("DuckDuckGo", errors):
         return []
     try:
         rows, failures = await asyncio.wait_for(asyncio.to_thread(_ddg_sync, query, limit), timeout=12)

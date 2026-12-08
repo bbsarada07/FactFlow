@@ -77,7 +77,15 @@ async def change_policy(user_id: str, actor: str, *, mode: str | None = None, do
             await _save(user_id, policy_mode=new.mode)
         else:
             await _save(user_id, allowed_domains=list(new.allowed_domains))
-        return new
+    from services import agent_guard
+
+    added = sorted(set(new.allowed_domains) - set(current.allowed_domains))
+    if current.mode == "strict" and new.mode == "balanced":
+        await agent_guard.security_change(user_id, actor, "Safety rules were loosened from strict to balanced")
+    elif added:
+        await agent_guard.security_change(user_id, actor, "New trusted domains were added: " + ", ".join(added[:5]),
+                                          {"added": added})
+    return new
 
 
 async def set_mail_provider(user_id: str, provider: str, actor: str) -> None:
@@ -112,9 +120,14 @@ async def set_agent_settings(user_id: str, actor: str, autonomy: str | None = No
     if digest_enabled is not None:
         values["digest_enabled"] = bool(digest_enabled)
     if values:
+        before = (await agent_settings(user_id))["autonomy"]
         async with lock(user_id):
             await _save(user_id, **values)
         await shield_runtime.audit().append(actor, "agent_settings_changed", values, user_id=user_id)
+        if values.get("autonomy") == "auto" and before != "auto":
+            from services import agent_guard
+
+            await agent_guard.security_change(user_id, actor, "Your agent may now send routine replies on its own")
     return await agent_settings(user_id)
 
 

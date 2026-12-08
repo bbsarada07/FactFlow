@@ -24,6 +24,7 @@ from services.token_crypto import decrypt, encrypt, fernet
 from shield.providers.base import ProviderAuthError, ProviderTemporaryError
 from shield.providers.gmail import (
     GMAIL_READONLY_SCOPE,
+    SCOPES_FOR,
     can_label,
     can_send,
     GmailApiProvider,
@@ -99,11 +100,15 @@ async def _account(session, user_id: str) -> MailAccount | None:
                                                           MailAccount.provider == PROVIDER))
 
 
-def start_connect(user_id: str, login_hint: str | None = None) -> str:
-    """The Google consent URL (gmail.readonly only), with a fresh state bound to this user and a PKCE challenge."""
+def start_connect(user_id: str, login_hint: str | None = None, access: str = "read") -> str:
+    """The Google consent URL, with a fresh state bound to this user and a PKCE challenge. access "read" (the
+    default) asks only to read; "act" asks to read, label, archive and send (SCOPES_FOR)."""
+    if access not in SCOPES_FOR:
+        raise ValueError("access must be read or act")
     client = oauth_client()
     verifier, challenge = pkce_pair()
-    return authorization_url(client, states.create(verifier, user_id), challenge, login_hint=login_hint)
+    return authorization_url(client, states.create(verifier, user_id), challenge, login_hint=login_hint,
+                             scopes=SCOPES_FOR[access])
 
 
 async def _save_tokens(row: MailAccount, tokens: TokenSet) -> None:
@@ -152,6 +157,11 @@ async def finish_connect(state: str, code: str, user_id: str) -> dict:
         await s.commit()
     await shield_runtime.audit().append("agent:mail", "mail_connected", {"provider": PROVIDER, "scope": tokens.scope},
                                         user_id=user_id)
+    if can_send(tokens.scope):
+        from services import agent_guard
+
+        await agent_guard.security_change(user_id, "user", "FactFlow can now label, archive and send from your Gmail",
+                                          {"scope": tokens.scope})
     return await status(user_id)
 
 
@@ -196,12 +206,13 @@ async def status(user_id: str) -> dict:
                 "scope": None, "can_send": False, "can_label": False, "needs_upgrade": False}
     connected = row.status == "connected"
     sends, labels = can_send(row.scope), can_label(row.scope)
+    access = "act" if sends and labels else "read"
     return {"provider": PROVIDER, "configured": configured, "status": row.status, "email_address": row.email_address,
             "connected_at": iso(row.connected_at), "last_sync_at": iso(row.last_sync_at), "last_error": row.last_error,
             "reconnect_required": row.status == "reconnect_required", "scope": row.scope,
-            "can_send": connected and sends, "can_label": connected and labels,
-            # connected before FactFlow could act: reconnect once to allow replies and labels
-            "needs_upgrade": connected and not (sends and labels)}
+            "can_send": connected and sends, "can_label": connected and labels, "access": access,
+            # read-only (the least-privilege default): the user may choose to let FactFlow act in Settings
+            "needs_upgrade": connected and access == "read"}
 
 
 async def scope(user_id: str) -> str | None:

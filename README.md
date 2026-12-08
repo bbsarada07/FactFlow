@@ -166,6 +166,12 @@ The attacks cover hidden CSS, tiny and low-contrast text, invisible Unicode, HTM
 | **Secrets stay secret** | Gmail tokens Fernet-encrypted; session cookies HttpOnly and stored only as SHA-256; CSRF tokens on every change; phone, Aadhaar (Verhoeff-checked) and card (Luhn-checked) numbers removed before any AI sees text. |
 | **Nothing hidden from you** | A tamper-evident, hash-chained audit log of every decision the agent made or was stopped from making. |
 | **Deletable** | **Settings → Delete my account and data** revokes Gmail and deletes everything the user owns. |
+| **Least privilege** | Connecting Gmail asks only to **read**. Labelling, quarantine and sending are a separate, explicit choice ("Let FactFlow act on my mail"). |
+| **A kill switch and a stop button** | Admins can pause every agent at once (also `AGENTS_PAUSED=true`); each user has **Stop everything** (cancels all queued mail and pauses the agent). Paused agents still check and quarantine, but send nothing. |
+| **An agent that watches itself** | A burst of sends, several files or many new addresses in an hour, or a flood of dangerous mail pauses the agent by itself and alerts its owner. Any change that gives the agent more power raises a security alert. |
+| **Sealed messages** | Every outgoing email is sealed (HMAC) when it is decided; the sender refuses anything changed afterwards. |
+| **Default-deny network** | The server can reach only an allow-list of services (models, Google, the evidence sources), enforced in the network layer; the link checker has its own public-address guard. |
+| **Isolated file parsing** | PDF attachments are read in a separate, time- and memory-limited process; attachments are never opened or run. |
 
 Full policy: [factflow-2.onrender.com/privacy](https://factflow-2.onrender.com/privacy) · [terms](https://factflow-2.onrender.com/terms)
 

@@ -147,6 +147,9 @@ def test_the_fast_model_does_not_wait_out_a_rate_limit(monkeypatch):
 
 def test_a_provider_that_just_failed_is_skipped_for_a_while(monkeypatch):
     """DuckDuckGo times out on every check from a cloud host; after one failure it is paused, not waited for."""
+    from config import settings
+
+    monkeypatch.setattr(settings, "DUCKDUCKGO_ENABLED", True)  # off by default; the pause is what is tested
     monkeypatch.setattr(news_service, "_paused_until", {})
     calls = []
 

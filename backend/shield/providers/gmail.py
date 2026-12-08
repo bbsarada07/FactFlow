@@ -33,6 +33,10 @@ GMAIL_SEND_SCOPE = "https://www.googleapis.com/auth/gmail.send"
 GMAIL_MODIFY_SCOPE = "https://www.googleapis.com/auth/gmail.modify"
 # What FactFlow asks for, and the only scopes it accepts back. gmail.modify includes reading.
 REQUESTED_SCOPES = (GMAIL_MODIFY_SCOPE, GMAIL_SEND_SCOPE)
+# Least privilege: connecting asks only to read. FactFlow then checks every email and alerts in FactFlow, but changes
+# nothing in Gmail. Labelling, archiving and sending (REQUESTED_SCOPES) are asked for only when the user chooses to
+# let FactFlow act on their mail.
+SCOPES_FOR = {"read": (GMAIL_READONLY_SCOPE,), "act": REQUESTED_SCOPES}
 ALLOWED_SCOPES = frozenset({GMAIL_READONLY_SCOPE, GMAIL_SEND_SCOPE, GMAIL_MODIFY_SCOPE})
 
 
@@ -87,11 +91,12 @@ def pkce_pair() -> tuple[str, str]:
     return verifier, challenge
 
 
-def authorization_url(client: OAuthClient, state: str, code_challenge: str, login_hint: str | None = None) -> str:
-    """Google consent screen URL asking for read, send and label access (REQUESTED_SCOPES), with offline access."""
+def authorization_url(client: OAuthClient, state: str, code_challenge: str, login_hint: str | None = None,
+                      scopes: tuple[str, ...] = REQUESTED_SCOPES) -> str:
+    """Google consent screen URL for `scopes` (read only, or read, send and label), with offline access."""
     params = {
         "client_id": client.client_id, "redirect_uri": client.redirect_uri, "response_type": "code",
-        "scope": " ".join(REQUESTED_SCOPES), "access_type": "offline", "prompt": "consent", "state": state,
+        "scope": " ".join(scopes), "access_type": "offline", "prompt": "consent", "state": state,
         "code_challenge": code_challenge, "code_challenge_method": "S256",
     }
     if login_hint:

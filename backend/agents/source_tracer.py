@@ -277,7 +277,6 @@ async def _gather(ctx: PipelineContext) -> list[dict]:
     tasks += [
         _logged(ctx, "Google Fact Check", fc_q, search_factchecks, fc_q),
         _logged(ctx, "NewsAPI", news_q, search_newsapi, news_q),
-        _logged(ctx, "DuckDuckGo", base, search_duckduckgo, base),
         _logged(ctx, "Bing News", news_q, search_bing_news, news_q),
         _logged(ctx, "Google News", news_q, search_google_news, news_q),
         # Rumours are answered by "Fact check: ..." articles, which a search for the rumour's own words often misses.
@@ -291,7 +290,8 @@ async def _gather(ctx: PipelineContext) -> list[dict]:
             fc_seen.add(q.lower())
             tasks.append(_logged(ctx, "Google Fact Check", q, search_factchecks, q))
     tasks += [_logged(ctx, "NewsAPI", v, search_newsapi, v) for v in variant_queries(news_q, limit=1)]
-    tasks += [_logged(ctx, "DuckDuckGo", q, search_duckduckgo, q) for q in queries[1:3]]
+    if settings.DUCKDUCKGO_ENABLED:
+        tasks += [_logged(ctx, "DuckDuckGo", q, search_duckduckgo, q) for q in [base] + queries[1:3]]
     batches = await asyncio.gather(*tasks)
     errors = ctx.provider_errors
 

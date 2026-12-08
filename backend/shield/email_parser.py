@@ -8,7 +8,11 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
+import os
 import re
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from email import message_from_bytes, policy
 from email.message import EmailMessage
@@ -97,8 +101,48 @@ def _decode_part(part: EmailMessage) -> str:
         return payload.decode("utf-8", errors="replace")
 
 
+PDF_TIMEOUT_SECONDS = float(os.environ.get("PDF_PARSE_TIMEOUT_SECONDS", "10"))
+PDF_MEMORY_BYTES = 512 * 1024 * 1024
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_WORKER = ("import sys; sys.path.insert(0, sys.argv[1]); from shield.email_parser import pdf_worker_main; "
+           "pdf_worker_main()")
+
+
+def _limit_child() -> None:  # pragma: no cover - runs in the child process, POSIX only
+    import resource
+
+    resource.setrlimit(resource.RLIMIT_AS, (PDF_MEMORY_BYTES, PDF_MEMORY_BYTES))
+    cpu = int(PDF_TIMEOUT_SECONDS) + 2
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
+
+
 def _pdf_text(data: bytes) -> tuple[str | None, dict[str, str], str | None]:
-    """(text, metadata, scan_note). scan_note is set when the PDF could not be fully read."""
+    """(text, metadata, scan_note), read in a separate process. A PDF is untrusted input to a complex parser, so it
+    is read where a crafted file can only hurt a throw-away process: isolated Python (-I), killed after
+    PDF_TIMEOUT_SECONDS, and on Linux limited to PDF_MEMORY_BYTES of memory and a few seconds of CPU."""
+    if not data.startswith(b"%PDF"):
+        return None, {}, "file is named .pdf but is not a PDF, so its text was not scanned"
+    try:
+        done = subprocess.run([sys.executable, "-I", "-c", _WORKER, _BACKEND_DIR], input=data, capture_output=True,
+                              timeout=PDF_TIMEOUT_SECONDS, preexec_fn=_limit_child if os.name == "posix" else None)
+        out = json.loads(done.stdout.decode("utf-8")) if done.returncode == 0 and done.stdout else None
+    except subprocess.TimeoutExpired:
+        return None, {}, "the PDF took too long to read (it may be built to overload readers), so its text was not scanned"
+    except (OSError, ValueError):
+        out = None
+    if not isinstance(out, dict):
+        return None, {}, "the PDF could not be read, so its text was not scanned"
+    return out.get("text"), out.get("meta") or {}, out.get("note")
+
+
+def pdf_worker_main() -> None:
+    """Entry point of the PDF process: PDF bytes on stdin, {text, meta, note} as JSON on stdout."""
+    text, meta, note = _pdf_text_here(sys.stdin.buffer.read())
+    sys.stdout.write(json.dumps({"text": text, "meta": meta, "note": note}))
+
+
+def _pdf_text_here(data: bytes) -> tuple[str | None, dict[str, str], str | None]:
+    """The actual reading; called only inside the PDF process."""
     if not data.startswith(b"%PDF"):
         return None, {}, "file is named .pdf but is not a PDF, so its text was not scanned"
     try:

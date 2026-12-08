@@ -33,7 +33,7 @@ from config import BASE_DIR, settings
 from database import connection
 from database.models import AgentAlert, Email, MailTask, OutgoingMail, ShieldApproval, SimulatedOutbox, User, iso, utcnow
 from models.groq_client import LLMError
-from services import files, gmail_account, mail_sender, runtime_settings, shield_runtime
+from services import agent_guard, files, gmail_account, mail_sender, runtime_settings, shield_runtime
 from shield import mail_agent as rules
 from shield import outgoing
 from shield.providers.gmail import can_label, can_send
@@ -231,6 +231,8 @@ async def _execute(s, task: MailTask, steps: list[Step], step: Step, v: UnifiedV
     await shield_runtime.audit().append(ACTOR, "step_executed", {
         "email_id": task.email_id, "task_id": task.id, "step_id": step.id, "task": step.task, "target": step.target,
         "approved_by": approved_by, "notice": step.notice}, user_id=task.user_id)
+    if step.task in rules.SEND_TASKS and not approved_by and task.provider == "gmail":
+        await agent_guard.check_behaviour(task.user_id)  # pauses the agent if its sending looks unusual
 
 
 async def _gate(s, task: MailTask, steps: list[Step], v: UnifiedVerdict) -> None:
@@ -325,10 +327,12 @@ async def _plan_reply(task: MailTask, v: UnifiedVerdict) -> Step | None:
     contacts = await mail_sender.known_contacts(task.user_id)
     a = v.components.authenticity
     why_not = []
+    if (paused := await agent_guard.paused_reason(task.user_id)) is not None:
+        why_not.append(f"your agent is paused ({paused})")
     if agent["autonomy"] != "auto":
         why_not.append("your agent is set to drafts only")
     if task.provider == "gmail" and not can_send(await gmail_account.scope(task.user_id)):
-        why_not.append("Gmail is connected without permission to send (reconnect in Settings)")
+        why_not.append("Gmail is connected read-only (choose \"Let FactFlow act on my mail\" in Settings to allow sending)")
     if v.overall.label != "SAFE":
         why_not.append(f"the email is {v.overall.label}")
     if Signals.from_verdict(v).any():

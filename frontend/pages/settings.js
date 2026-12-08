@@ -1,5 +1,6 @@
 import {
-  Bot, CheckCircle2, Chrome, FileText, Inbox, LogOut, Mail, MessageCircle, RefreshCw, Shield, Trash2, Upload, UserRound,
+  Bot, CheckCircle2, Chrome, FileText, Inbox, LogOut, Mail, MessageCircle, Play, Power, RefreshCw, Shield, ShieldAlert, Trash2,
+  Upload, UserRound,
 } from "lucide-react";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -13,7 +14,12 @@ import {
   deleteMyFile,
   disconnectGmail,
   getAgentSettings,
+  getAgentStatus,
+  getGlobalPause,
   listMyFiles,
+  resumeAgent,
+  setGlobalPause,
+  stopAgent,
   setAgentSettings,
   updateMyFile,
   uploadMyFile,
@@ -81,12 +87,17 @@ export default function SettingsPage() {
   const [extensionPresent, setExtensionPresent] = useState(false);
   const [busy, setBusy] = useState(null);
   const [agent, setAgent] = useState(null);
+  const [agentStatus, setAgentStatus] = useState(null);
+  const [globalPause, setGlobalPauseState] = useState(null);
   const [myFiles, setMyFiles] = useState([]);
+  const isAdmin = user?.role === "admin";
 
   const load = useCallback(async () => {
     const results = await Promise.allSettled([getMailStatus(), getPolicy(), listExtensionTokens(), getWhatsAppLink(),
-      getAgentSettings(), listMyFiles()]);
-    const [m, p, t, w, a, f] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+      getAgentSettings(), listMyFiles(), getAgentStatus(), isAdmin ? getGlobalPause() : Promise.resolve(null)]);
+    const [m, p, t, w, a, f, s, g] = results.map((r) => (r.status === "fulfilled" ? r.value : null));
+    setAgentStatus(s);
+    setGlobalPauseState(g);
     setMail(m);
     setPolicy(p);
     setTokens(t?.items || []);
@@ -95,7 +106,7 @@ export default function SettingsPage() {
     setMyFiles(f?.items || []);
     const failed = results.find((r) => r.status === "rejected");
     if (failed) toast.error(failed.reason?.message || "Some settings could not be loaded.");
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     load();
@@ -131,10 +142,11 @@ export default function SettingsPage() {
     }
   };
 
-  const startGmail = async () => {
+  // access "read": FactFlow only reads and checks; "act": it may also label, archive and send (asked separately)
+  const startGmail = async (access = "read") => {
     setBusy("gmail");
     try {
-      const { auth_url: url } = await connectGmail();
+      const { auth_url: url } = await connectGmail(access);
       window.location.assign(url);
     } catch (err) {
       toast.error(err.message);
@@ -248,17 +260,21 @@ export default function SettingsPage() {
                   {gmail.last_sync_at ? ` Last checked ${timeAgo(gmail.last_sync_at)}.` : ""}
                 </p>
                 {gmail.last_error && <p className="mt-2 text-[13px] text-orange">Last problem: {gmail.last_error}</p>}
-                {gmail.needs_upgrade && (
-                  <div className="mt-3 rounded-md border p-3 text-[13px] text-secondary" style={{ borderColor: "rgba(255,107,0,0.45)" }}>
-                    Gmail is connected with read access only, so your agent cannot reply, send files or quarantine yet.
-                    <button type="button" onClick={startGmail} className="btn-red ml-2 mt-2 !py-1.5 !px-3 !text-[12px] sm:mt-0">
-                      Reconnect to allow replies and labels
+                {gmail.access === "read" ? (
+                  <div className="mt-3 rounded-md border border-subtle bg-surface p-3 text-[13px] text-secondary">
+                    <span className="font-semibold text-primary">Read-only (least access).</span> FactFlow checks every email
+                    and warns you here, but changes nothing in Gmail: no labels, no quarantine, no replies. To let it act,
+                    allow it once; it still asks you before anything risky.
+                    <button type="button" disabled={busy === "gmail"} onClick={() => startGmail("act")} className="btn-red mt-2 !py-1.5 !px-3 !text-[12px]">
+                      Let FactFlow act on my mail
                     </button>
                   </div>
+                ) : (
+                  <p className="mt-3 text-[12.5px] text-muted">
+                    FactFlow can read, label, archive and send from this Gmail. It never deletes mail. To go back to
+                    read-only, disconnect and connect again.
+                  </p>
                 )}
-                <p className="mt-3 text-[12.5px] text-muted">
-                  FactFlow can read, label, archive and send from this Gmail. It never deletes mail.
-                </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" disabled={busy === "sync"} onClick={() => run("sync", syncMail, "Checked for new mail.")} className="btn-ghost !py-2 !text-[13px]">
                     <RefreshCw size={14} className={busy === "sync" ? "animate-spin" : ""} /> Check now
@@ -280,10 +296,13 @@ export default function SettingsPage() {
                     ? "Google ended FactFlow's access (in testing mode this happens about once a week). Reconnect to keep your agent working."
                     : "Connect your Gmail and your agent checks every new email for hidden instructions, scams, spoofed senders and false claims. Anything risky waits for you."}
                 </p>
-                <button type="button" disabled={busy === "gmail" || gmail?.configured === false} onClick={startGmail} className="btn-red mt-4 !py-2 !px-5 !text-[13px]">
+                <button type="button" disabled={busy === "gmail" || gmail?.configured === false} onClick={() => startGmail("read")} className="btn-red mt-4 !py-2 !px-5 !text-[13px]">
                   <Mail size={14} /> {gmail?.reconnect_required ? "Reconnect Gmail" : "Connect Gmail"}
                 </button>
                 {gmail?.configured === false && <p className="mt-2 text-[12.5px] text-muted">Gmail is not set up on this server yet.</p>}
+                {gmail?.configured !== false && (
+                  <p className="mt-2 text-[12.5px] text-muted">FactFlow asks Google only to read at first. Labelling and sending are a separate choice later.</p>
+                )}
               </>
             )}
             {mail && (
@@ -317,6 +336,25 @@ export default function SettingsPage() {
           <Section icon={Bot} title="What your agent does on its own" aside={agent ? <Status ok>{agent.autonomy.toUpperCase()}</Status> : null}>
             {agent && (
               <>
+                {agentStatus?.paused && (
+                  <div className="mb-4 flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
+                    style={{ borderColor: "rgba(255,45,45,0.45)", background: "rgba(255,45,45,0.06)" }} role="status">
+                    <div className="flex items-start gap-3 text-[13.5px] text-secondary">
+                      <ShieldAlert size={18} className="mt-0.5 shrink-0 text-red" />
+                      <span>
+                        <span className="font-semibold text-primary">Your agent is paused</span>
+                        {agentStatus.scope === "global" ? " for everyone by an admin" : ""}: {agentStatus.reason}. It still
+                        checks and quarantines mail, but sends nothing on its own; queued messages are held.
+                      </span>
+                    </div>
+                    {agentStatus.scope === "user" && (
+                      <button type="button" disabled={busy === "resume"} onClick={() => run("resume", resumeAgent, "Your agent is running again.")}
+                        className="btn-ghost shrink-0 !py-2 !text-[13px]">
+                        <Play size={14} /> Resume
+                      </button>
+                    )}
+                  </div>
+                )}
                 <div className="grid gap-3 sm:grid-cols-3">
                   {[
                     ["auto", "Automatic", "Answers routine mail from people you write to and sends files you marked OK, with a couple of minutes to undo. Everything else asks you."],
@@ -339,11 +377,40 @@ export default function SettingsPage() {
                 </label>
                 <p className="mt-3 text-[12.5px] text-muted">
                   Money, passwords, ID numbers, unknown senders, hidden instructions and anything unusual always wait for you,
-                  whatever you choose here.
+                  whatever you choose here. If your agent ever behaves unusually (a burst of sends, many files or new
+                  addresses), it pauses itself and tells you.
                 </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-subtle pt-4">
+                  <button type="button" disabled={busy === "stop"}
+                    onClick={() => window.confirm("Stop everything? Every message waiting to be sent is cancelled, your agent is turned off and paused.")
+                      && run("stop", stopAgent, "Stopped. Nothing will be sent.")}
+                    className="btn-red !py-2 !px-4 !text-[13px]">
+                    <Power size={14} /> Stop everything
+                  </button>
+                  <span className="text-[12.5px] text-muted">Cancels every queued message and pauses your agent at once.</span>
+                </div>
               </>
             )}
           </Section>
+
+          {isAdmin && (
+            <Section icon={ShieldAlert} title="Every agent (admin)" aside={globalPause ? <Status ok={!globalPause.paused}>{globalPause.paused ? "PAUSED" : "RUNNING"}</Status> : null}>
+              <p className="m-0 text-[14px] text-secondary">
+                The kill switch pauses every user&apos;s agent at once: they keep checking and quarantining mail but send
+                nothing on their own until you resume.
+                {globalPause?.paused && <> Paused: {globalPause.reason}.</>}
+              </p>
+              <button type="button" disabled={busy === "global"}
+                onClick={() => {
+                  if (globalPause?.paused) return run("global", () => setGlobalPause(false), "Every agent is running again.");
+                  const reason = window.prompt("Pause every agent. Reason (shown to users):", "Security incident");
+                  return reason !== null && run("global", () => setGlobalPause(true, reason), "Every agent is paused.");
+                }}
+                className="btn-red mt-4 !py-2 !px-4 !text-[13px]">
+                {globalPause?.paused ? <><Play size={14} /> Resume every agent</> : <><Power size={14} /> Pause every agent</>}
+              </button>
+            </Section>
+          )}
 
           <Section icon={FileText} title="My files" aside={<Status ok={myFiles.some((f) => f.shareable)}>{myFiles.length} FILE{myFiles.length === 1 ? "" : "S"}</Status>}>
             <p className="m-0 text-[14px] text-secondary">

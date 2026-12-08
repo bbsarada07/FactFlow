@@ -127,7 +127,10 @@ async def safe_request(
         headers = {"Host": host_header, "User-Agent": USER_AGENT, "Accept": accept}
         extensions = {"sni_hostname": host} if scheme == "https" and not _is_ip_literal(host) else {}
         try:
-            async with httpx.AsyncClient(transport=transport, timeout=max(0.1, deadline - time.monotonic()),
+            # Its own transport: a link a person asked to check may be on any public site, so the server-wide
+            # allow-list (services/egress.py) does not apply here; this module's public-address guard does.
+            async with httpx.AsyncClient(transport=transport or httpx.AsyncHTTPTransport(),
+                                         timeout=max(0.1, deadline - time.monotonic()),
                                          follow_redirects=False, trust_env=False) as client:
                 request = client.build_request(method, target, headers=headers, extensions=extensions)
                 response = await client.send(request, stream=True)

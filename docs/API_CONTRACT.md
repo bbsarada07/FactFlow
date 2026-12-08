@@ -110,7 +110,7 @@ missing one.
 | `GET /api/inbox` | signed in | Your analysed messages |
 | `GET /api/mail/status` | signed in | Your inbox, Gmail connection, AI availability |
 | `PUT /api/mail/provider` | **website** | Choose `auto`, `gmail` (live) or `eml` (demo inbox) |
-| `POST /api/mail/gmail/connect` | **website** | Start Google consent for your own Gmail (read-only) |
+| `POST /api/mail/gmail/connect` | **website** | Start Google consent for your own Gmail. Body `{access: "read" (default) or "act"}`: read only, or read + label + archive + send |
 | `GET /api/mail/gmail/callback` | session + single-use state | Google redirects here; redirects to `/settings` |
 | `POST /api/mail/gmail/disconnect` | **website** | Revoke at Google and delete the token |
 | `POST /api/mail/sync` | signed in | Fetch and process your new mail now |
@@ -138,6 +138,10 @@ missing one.
 | `POST /api/agent/compose/check`, `POST /api/agent/compose/send` | signed in / **website** | Check, then send, a message you wrote (send: `409` with `findings` unless `confirm: true`) |
 | `GET`/`POST /api/agent/files`, `PATCH`/`DELETE /api/agent/files/{id}` | signed in / **website** | My files: what the agent may send (`shareable`), up to 10 MB each, base64 upload |
 | `GET /api/agent/alerts`, `POST /api/agent/alerts/{id}/dismiss` | signed in / **website** | Alerts, e.g. a leak found in mail you sent from Gmail |
+| `GET /api/agent/status` | signed in | `{paused, scope (global \| user \| null), reason, by, at}`: whether your agent is paused and why |
+| `POST /api/agent/stop` | **website** | Stop everything: cancel every queued message, set autonomy `off`, pause the agent. Returns `{cancelled, ...status}` |
+| `POST /api/agent/resume` | **website** | Lift your own pause; held automatic messages get a fresh undo window. `409` while an admin's global pause is on |
+| `GET`/`PUT /api/admin/agents` | **admin** | The global kill switch: `{paused, reason}` pauses every user's agent at once (also `AGENTS_PAUSED=true` on the server) |
 | `DELETE /api/account` | **website** | Revoke Gmail and delete the account and everything in it |
 | `POST /api/verify`, `/api/result/{id}`, `/api/stream/{id}`, `/api/history`, `/api/stats`, `/api/registry`, `/api/result/{id}/share`, `/api/incidents` | signed in / owner | See "Claim pipeline and public routes" |
 | `GET /api/v/{slug}` | owner, or anyone once shared | See "Claim pipeline and public routes" |
@@ -445,7 +449,7 @@ answer is `503` and nothing changes.
 
 - `POST /api/mail/gmail/connect` answers
 
-  `{"auth_url": "https://accounts.google.com/...", "scope": "...gmail.readonly", "expires_in": 600, "warning": "Connect only a throwaway test Gmail account..."}`.
+  `{"auth_url": "https://accounts.google.com/...", "access": "read", "scope": "...gmail.readonly", "expires_in": 600}`. With `{"access": "act"}` the scope is `gmail.modify gmail.send`.
 
   Show the warning, then send the browser to `auth_url`. Answers `503` with the missing settings
 

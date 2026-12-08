@@ -18,7 +18,7 @@ from services import auth, gmail_account, llm_status, mail_agent, mail_sender, r
 from services.auth import CurrentUser
 from shield.email_parser import MAX_BYTES
 from shield.providers.base import ProviderAuthError, ProviderTemporaryError, RawMessageRef
-from shield.providers.gmail import REQUESTED_SCOPES, ScopeError
+from shield.providers.gmail import SCOPES_FOR, ScopeError
 
 router = APIRouter(prefix="/api/mail", tags=["mail"])
 callback_limiter = RateLimiter(20, noun="Gmail connection attempts")
@@ -74,14 +74,21 @@ async def set_provider(body: ProviderRequest, user: CurrentUser = Depends(auth.s
     return await mail_status(user)
 
 
+class ConnectRequest(BaseModel):
+    access: Literal["read", "act"] = "read"
+
+
 @router.post("/gmail/connect")
-async def gmail_connect(user: CurrentUser = Depends(auth.session_user)):
-    """Start the Google consent flow for this user's own Gmail (read, send, labels). Send the browser to `auth_url`."""
+async def gmail_connect(body: ConnectRequest | None = None, user: CurrentUser = Depends(auth.session_user)):
+    """Start the Google consent flow for this user's own Gmail. access "read" (default, least privilege): read only;
+    "act": read, label, archive and send. Send the browser to `auth_url`."""
+    access = (body or ConnectRequest()).access
     try:
-        url = gmail_account.start_connect(user.id, login_hint=user.email)
+        url = gmail_account.start_connect(user.id, login_hint=user.email, access=access)
     except gmail_account.GmailSetupError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
-    return {"auth_url": url, "scope": " ".join(REQUESTED_SCOPES), "expires_in": gmail_account.STATE_TTL_SECONDS}
+    return {"auth_url": url, "access": access, "scope": " ".join(SCOPES_FOR[access]),
+            "expires_in": gmail_account.STATE_TTL_SECONDS}
 
 
 def _back(result: str, reason: str | None = None) -> RedirectResponse:

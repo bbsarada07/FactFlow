@@ -14,7 +14,7 @@ from database.models import (
     AgentAlert, ApiToken, AuditLog, Claim, Email, KnownContact, MailAccount, MailTask, OutgoingMail, ShieldApproval,
     SimulatedOutbox, User, UserFile, UserSession, UserSettings, WhatsAppCheck, WhatsAppLink, WhatsAppLinkCode,
 )
-from services import auth, files, gmail_account, mail_sender, runtime_settings, shield_runtime
+from services import agent_guard, auth, files, gmail_account, mail_sender, runtime_settings, shield_runtime
 from services.auth import CurrentUser
 from shield import outgoing
 from shield.providers.gmail import can_send
@@ -42,6 +42,27 @@ async def put_agent_settings(body: AgentSettingsRequest, user: CurrentUser = Dep
         return await runtime_settings.set_agent_settings(user.id, user.actor, body.autonomy, body.digest_enabled)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+
+
+@router.get("/status")
+async def agent_status(user: CurrentUser = Depends(auth.current_user)):
+    """Whether this user's agent is paused, by whom and why (the global kill switch, Stop everything, or the
+    behaviour monitor)."""
+    return await agent_guard.pause_state(user.id)
+
+
+@router.post("/stop")
+async def stop_agent(user: CurrentUser = Depends(auth.session_user)):
+    """Emergency stop: cancel every queued message, turn autonomy off and pause the agent."""
+    return await agent_guard.stop_everything(user.id, user.actor)
+
+
+@router.post("/resume")
+async def resume_agent(user: CurrentUser = Depends(auth.session_user)):
+    """Lift this user's own pause. A global pause can only be lifted by an admin."""
+    if await agent_guard.global_pause():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Every agent is paused by an admin right now.")
+    return await agent_guard.resume_user(user.id, user.actor)
 
 
 @router.get("/needs-you")

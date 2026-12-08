@@ -248,7 +248,9 @@ def test_sent_mail_is_checked_for_leaks_after_the_first_scan(gm):
                         int(time.time() * 1000) - 3600_000)
     provider = gm.client.portal.call(mail_agent.gmail_account.provider, gm.user_id)
     assert gm.client.portal.call(mail_agent.scan_sent, gm.user_id, provider) == 1
-    assert gm.client.get("/api/agent/alerts").json()["items"] == []  # first scan: contacts only, no old alerts
+    for a in gm.client.get("/api/agent/alerts").json()["items"]:  # first scan: contacts only, no old alerts;
+        assert a["kind"] == "security_change"  # only the setup's own notices (Gmail access, automatic sending)
+        gm.client.post(f"/api/agent/alerts/{a['id']}/dismiss")
     assert "friend@gmail.com" in gm.client.portal.call(mail_sender.known_contacts, gm.user_id)
 
     leak = raw_mail("factflow-test-inbox@example.com", "Card", "Here is my card 4111 1111 1111 1111 for the booking.")

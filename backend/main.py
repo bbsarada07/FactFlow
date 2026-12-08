@@ -13,11 +13,15 @@ from loguru import logger
 from sqlalchemy import text
 
 from api import (
-    account, accuracy, agent, approvals, audit, auth, benchmark, history, inbox, incidents, mail, policy, public_config,
+    account, accuracy, admin, agent, approvals, audit, auth, benchmark, history, inbox, incidents, mail, policy, public_config,
     registry, result, sandbox, stats, stream, verify, whatsapp,
 )
 from config import settings
-from database import connection
+from services import egress
+
+egress.install()  # default-deny outbound network, before any client is created
+
+from database import connection  # noqa: E402
 from models.gemini_client import vision_available
 from services import mail_agent, mail_sender
 from services.cache_service import redis_ping
@@ -77,7 +81,7 @@ app.add_middleware(
 )
 
 app.include_router(agent.account_router)
-for module in (auth, account, agent, verify, stream, result, history, incidents, stats, registry, public_config, accuracy,
+for module in (auth, account, admin, agent, verify, stream, result, history, incidents, stats, registry, public_config, accuracy,
                inbox, approvals, audit, policy, mail, sandbox, benchmark, whatsapp):
     app.include_router(module.router)
 

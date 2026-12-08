@@ -390,7 +390,9 @@ def test_messaging_apis_are_called_only_from_the_whatsapp_provider():
             continue
         content = path.read_text(encoding="utf-8", errors="ignore")
         hits += [(rel, h) for h in hosts if h in content]
-    assert {rel for rel, _ in hits} <= {"shield/providers/whatsapp.py"}, hits
+    # config.py names the hosts only in the outbound allow-list (EGRESS_ALLOWED_HOSTS), which permits, never calls.
+    assert {rel for rel, _ in hits} <= {"shield/providers/whatsapp.py", "config.py"}, hits
+    assert {h for rel, h in hits if rel == "config.py"} <= {"api.twilio.com", "graph.facebook.com"}
     callers = [p.relative_to(backend).as_posix() for p in backend.rglob("*.py")
                if "send_text(" in p.read_text(encoding="utf-8", errors="ignore")
                and not p.relative_to(backend).as_posix().startswith(("venv/", "tests/"))]

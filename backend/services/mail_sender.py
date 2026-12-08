@@ -8,6 +8,8 @@ come only from the same user's My files. Each send adds the recipient to the use
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import email.utils
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -18,7 +20,7 @@ from sqlalchemy import func, select
 from config import settings
 from database import connection
 from database.models import AgentAlert, KnownContact, OutgoingMail, User, UserFile, utcnow
-from services import gmail_account, shield_runtime
+from services import agent_guard, gmail_account, shield_runtime
 from shield.providers.base import ProviderAuthError, ProviderTemporaryError
 from shield.providers.gmail import can_send
 
@@ -45,12 +47,31 @@ async def enqueue(user_id: str, *, to: str, subject: str, body: str, origin: str
                            in_reply_to=(in_reply_to or None) and in_reply_to[:500], task_id=task_id, step_id=step_id,
                            status="scheduled", send_at=utcnow() + timedelta(seconds=max(0, delay)))
         s.add(row)
+        await s.flush()  # the id is part of the seal
+        row.seal = seal(row)
         await s.commit()
         await s.refresh(row)
     await shield_runtime.audit().append(f"agent:mail" if origin != "user" else "user", "mail_queued", {
         "outgoing_id": row.id, "to": row.to_addr, "files": len(row.file_ids or []), "origin": origin,
         "send_at": row.send_at.isoformat()}, user_id=user_id)
     return row
+
+
+def seal(row: OutgoingMail) -> str | None:
+    """HMAC over everything that decides what leaves: the message, who it goes to, which files, which step decided
+    it. None when APPROVAL_SECRET is missing, and then nothing is sent (fail closed)."""
+    key = settings.APPROVAL_SECRET or ""
+    if len(key) < 32:
+        return None
+    parts = [row.id, row.user_id, row.origin, (row.to_addr or "").strip().lower(), row.subject or "",
+             hashlib.sha256((row.body or "").encode("utf-8")).hexdigest(), ",".join(sorted(row.file_ids or [])),
+             row.task_id or "", row.step_id or "", row.thread_id or "", row.in_reply_to or ""]
+    return hmac.new(key.encode("utf-8"), "|".join(parts).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def seal_ok(row: OutgoingMail) -> bool:
+    expected = seal(row)
+    return bool(expected and row.seal and hmac.compare_digest(expected, row.seal))
 
 
 async def automatic_sends_today(user_id: str) -> int:
@@ -151,7 +172,7 @@ async def _send_one(row: OutgoingMail) -> None:
     provider = await gmail_account.provider(row.user_id)
     scope = await gmail_account.scope(row.user_id)
     if provider is None or not can_send(scope):
-        raise SendError("Gmail is not connected with permission to send. Reconnect Gmail in Settings.")
+        raise SendError("Gmail is connected read-only. Choose \"Let FactFlow act on my mail\" in Settings, then send it again.")
     from_addr = await gmail_account.address(row.user_id) or (user.email if user else "")
     raw = await build_message(row, from_addr, user.name if user else None)
     result = await provider.send(raw, thread_id=row.thread_id)
@@ -167,14 +188,22 @@ async def dispatch_due(user_id: str | None = None) -> int:
             q = q.where(OutgoingMail.user_id == user_id)
         ids = list((await s.scalars(q.order_by(OutgoingMail.send_at).limit(50))).all())
     sent = 0
+    paused: dict[str, str | None] = {}
     for oid in ids:
         async with connection.session_factory()() as s:
             row = await s.get(OutgoingMail, oid)
             if row is None or row.status != "scheduled" or _aware(row.send_at) > utcnow():
                 continue  # cancelled or rescheduled meanwhile
+            if row.origin == "agent":
+                if row.user_id not in paused:
+                    paused[row.user_id] = await agent_guard.paused_reason(row.user_id)
+                if paused[row.user_id] is not None:
+                    continue  # held while the agent is paused; resuming gives it a fresh undo window
             row.status = "sending"
             await s.commit()
             try:
+                if not seal_ok(row):
+                    raise SendError("this message changed after it was decided, so it was not sent")
                 await _send_one(row)
                 row.status, row.sent_at, row.error = "sent", utcnow(), None
                 sent += 1

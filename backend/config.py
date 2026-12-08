@@ -155,7 +155,28 @@ class Settings(BaseSettings):
     MAIL_SEND_DELAY_SECONDS: int = 120
     MAIL_APPROVAL_TTL_HOURS: int = 72  # how long a "Needs you" item from the mail agent stays open
     AUTO_REPLY_MAX_CHARS: int = 1200
-    AUTO_SEND_MAX_PER_DAY: int = 20  # messages the agent may queue on its own per user per 24 h; the rest wait for you
+    AUTO_SEND_MAX_PER_DAY: int = 20
+    # Stop conditions and the behaviour monitor (services/agent_guard.py). AGENTS_PAUSED=true pauses every agent.
+    AGENTS_PAUSED: bool = False
+    MONITOR_MAX_SENDS_10MIN: int = 5  # more automatic messages than this in 10 minutes pauses the agent
+    MONITOR_MAX_FILES_HOUR: int = 3  # files sent automatically in an hour
+    MONITOR_MAX_RECIPIENTS_HOUR: int = 5  # different addresses written to automatically in an hour
+    MONITOR_MAX_DANGEROUS_HOUR: int = 10  # dangerous emails arriving in an hour (an attack on the account)
+
+    # Default-deny outbound network (services/egress.py): the backend may contact only these hosts ("." = suffix).
+    # The app's own URLs (FRONTEND_URL, BACKEND_URL, KEEP_ALIVE_URL, GROQ_BASE_URL) are added automatically.
+    EGRESS_MODE: Literal["enforce", "log", "off"] = "enforce"
+    EGRESS_ALLOWED_HOSTS: str = (
+        "api.groq.com,generativelanguage.googleapis.com,"  # models
+        "accounts.google.com,oauth2.googleapis.com,openidconnect.googleapis.com,www.googleapis.com,"
+        "gmail.googleapis.com,"  # Google sign-in and Gmail
+        "factchecktools.googleapis.com,newsapi.org,api.gdeltproject.org,www.bing.com,news.google.com,"  # evidence
+        "api.twilio.com,.twilio.com,.twiliocdn.com,graph.facebook.com"  # WhatsApp replies and media (Twilio CDN)
+    )
+    # DuckDuckGo search runs through a library with its own HTTP stack that the egress guard cannot see, and its
+    # engines refuse cloud servers anyway; it is off unless switched on here.
+    DUCKDUCKGO_ENABLED: bool = False
+    PDF_PARSE_TIMEOUT_SECONDS: float = 10.0  # PDF attachments are read in a separate process, killed after this  # messages the agent may queue on its own per user per 24 h; the rest wait for you
     MAX_FILE_BYTES: int = 10 * 1024 * 1024  # files in "My files" that the agent may send
     MAX_FILES_PER_USER: int = 50
     MAIL_SENT_SCAN_PER_SYNC: int = 20  # sent messages checked for leaks per sync
