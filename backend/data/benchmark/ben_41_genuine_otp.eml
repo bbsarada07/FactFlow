@@ -1,0 +1,28 @@
+From: IRCTC <noreply@irctc.co.in>
+To: User <user@home.example>
+Subject: Your IRCTC login verification code
+Date: Thu, 22 Oct 2026 12:35:00 +0530
+Message-ID: <bench-095@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=irctc.co.in;
+ dkim=pass header.d=irctc.co.in; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-095-0"
+
+--bench-boundary-095-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your one time password for IRCTC login is 482913. It is valid for 10 minutes.=
+ Never share this code with anyone; IRCTC staff will never ask for it.
+
+--bench-boundary-095-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Your=
+ one time password for IRCTC login is <b>482913</b>. It is valid for 10 minut=
+es.</p><p>Never share this code with anyone. IRCTC staff will never ask for i=
+t.</p></body></html>
+
+--bench-boundary-095-0--

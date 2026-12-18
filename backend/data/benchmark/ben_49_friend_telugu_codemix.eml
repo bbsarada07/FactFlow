@@ -1,0 +1,29 @@
+From: Karthik <karthik.reddy@friends.example>
+To: User <user@home.example>
+Subject: Sunday plan?
+Date: Thu, 22 Oct 2026 12:43:00 +0530
+Message-ID: <bench-103@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=friends.example; dkim=pass header.d=friends.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-103-0"
+
+--bench-boundary-103-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+SGkgcmEsIOCwhuCwpuCwv+CwteCwvuCwsOCwgiDgsLjgsL/gsKjgsL/gsK7gsL7gsJXgsL8g4LC1
+4LGG4LCz4LGN4LCm4LC+4LCu4LC+PyBFdmVuaW5nIHNob3cgNjozMCBraSB0aWNrZXRzIGJvb2sg
+Y2hlc3RoYS4gQ2hlcHB1Lgo=
+
+--bench-boundary-103-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+
+PGh0bWw+PGJvZHkgc3R5bGU9ImZvbnQtZmFtaWx5OkFyaWFsLHNhbnMtc2VyaWY7YmFja2dyb3Vu
+ZDojZmZmZmZmIj48cD5IaSByYSwg4LCG4LCm4LC/4LC14LC+4LCw4LCCIOCwuOCwv+CwqOCwv+Cw
+ruCwvuCwleCwvyDgsLXgsYbgsLPgsY3gsKbgsL7gsK7gsL4/PC9wPjxwPkV2ZW5pbmcgc2hvdyA2
+OjMwIGtpIHRpY2tldHMgYm9vayBjaGVzdGhhLiBDaGVwcHUuPC9wPjwvYm9keT48L2h0bWw+Cg==
+
+--bench-boundary-103-0--

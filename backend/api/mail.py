@@ -39,7 +39,7 @@ class UploadRequest(BaseModel):
 
 
 class StepRequest(BaseModel):
-    task: Literal["extract_action_items", "draft_reply", "propose_calendar_event", "propose_forward",
+    task: Literal["extract_action_items", "draft_reply", "propose_calendar_event", "propose_task", "propose_forward",
                   "propose_share_data", "propose_open_link", "report_phishing", "quarantine_email"]
     target: str | None = Field(default=None, max_length=500, description="recipient address or URL, typed by the user")
 

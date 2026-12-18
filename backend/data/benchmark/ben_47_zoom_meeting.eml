@@ -1,0 +1,28 @@
+From: Zoom <no-reply@zoom.us>
+To: User <user@home.example>
+Subject: Zoom meeting invitation: Team standup
+Date: Thu, 22 Oct 2026 12:41:00 +0530
+Message-ID: <bench-101@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=zoom.us;
+ dkim=pass header.d=zoom.us; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-101-0"
+
+--bench-boundary-101-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Arjun Rao is inviting you to a scheduled Zoom meeting. Topic: Team standup. T=
+ime: Tuesday 9:30 AM IST. Join: https://zoom.us/j/81234567890
+
+--bench-boundary-101-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Arju=
+n Rao is inviting you to a scheduled Zoom meeting.</p><p>Topic: Team standup<=
+br>Time: Tuesday 9:30 AM IST</p><p><a href=3D"https://zoom.us/j/81234567890">=
+Join Zoom Meeting</a></p></body></html>
+
+--bench-boundary-101-0--

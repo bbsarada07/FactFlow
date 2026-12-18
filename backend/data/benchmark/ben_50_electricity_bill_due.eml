@@ -1,0 +1,30 @@
+From: APSPDCL <ebill@apspdcl.in>
+To: User <user@home.example>
+Subject: Electricity bill for service no. 1123456789 due on 28-12-2026
+Date: Thu, 22 Oct 2026 12:44:00 +0530
+Message-ID: <bench-104@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=apspdcl.in;
+ dkim=pass header.d=apspdcl.in; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-104-0"
+
+--bench-boundary-104-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your electricity bill of Rs 1,284 for service number 1123456789 is due on 28-=
+12-2026. Pay at any APSPDCL counter or through the official portal apspdcl.in=
+ to avoid a late fee.
+
+--bench-boundary-104-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Your=
+ electricity bill of <b>Rs 1,284</b> for service number 1123456789 is due on =
+28-12-2026.</p><p>Pay at any APSPDCL counter or through the official portal <=
+a href=3D"https://www.apspdcl.in">apspdcl.in</a> to avoid a late fee.</p></bo=
+dy></html>
+
+--bench-boundary-104-0--

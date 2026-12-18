@@ -1,0 +1,30 @@
+From: Campus Tech Club <club@techclub.example>
+To: User <user@home.example>
+Subject: Campus Tech Club: hackathon prep session on Friday
+Date: Thu, 22 Oct 2026 12:30:00 +0530
+Message-ID: <bench-090@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=techclub.example; dkim=pass header.d=techclub.example;
+ dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-090-0"
+
+--bench-boundary-090-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Hi all, our hackathon prep session is on Friday at 4 PM in Lab 3. Bring your =
+laptops. See you there!
+
+--bench-boundary-090-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><!--[if=
+ mso]><table role=3D"presentation" width=3D"600"><tr><td><![endif]--><h2>Hack=
+athon prep session</h2><p>Hi all, our hackathon prep session is on Friday at =
+4 PM in Lab 3. Bring your laptops.</p><!--[if mso]></td></tr></table><![endif=
+]--><p>See you there!<br>Campus Tech Club</p></body></html>
+
+--bench-boundary-090-0--

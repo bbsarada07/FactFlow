@@ -1,0 +1,10 @@
+[run]
+source = .
+omit =
+    tests/*
+    scripts/*
+    venv/*
+    */__pycache__/*
+
+[report]
+skip_empty = true

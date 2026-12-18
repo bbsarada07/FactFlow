@@ -1,0 +1,38 @@
+From: Samachar Daily <news@samachar.example>
+To: User <user@home.example>
+Subject: =?utf-8?b?4KSG4KScIOCkleClgCDgpKrgpY3gpLDgpK7gpYHgpJYg4KSW4KS84KSs?=
+ =?utf-8?b?4KSw4KWH4KSC?=
+Date: Thu, 22 Oct 2026 12:36:00 +0530
+Message-ID: <bench-096@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=samachar.example; dkim=pass header.d=samachar.example;
+ dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-096-0"
+
+--bench-boundary-096-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: base64
+
+4KSG4KScIOCkleClgCDgpJbgpLzgpKzgpLDgpYfgpII6IOCkruCljOCkuOCkriDgpLXgpL/gpK3g
+pL7gpJcg4KSo4KWHIOCknOCkvOCljeCkr+CkvuCkpuCkvuCkpOCksCDgpLDgpL7gpJzgpY3gpK/g
+pYvgpIIg4KSu4KWH4KSCIOCkueCksuCljeCkleClgCDgpKzgpL7gpLDgpL/gpLYg4KSV4KWAIOCk
+uOCkguCkreCkvuCkteCkqOCkviDgpJzgpKTgpL7gpIgg4KS54KWI4KWkIOCkluClh+Cksjog4KSt
+4KS+4KSw4KSkIOCkqOClhyDgpKTgpYDgpLjgpLDgpL4g4KSf4KWH4KS44KWN4KSfIOCknOClgOCk
+pOCkvuClpAo=
+
+--bench-boundary-096-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: base64
+MIME-Version: 1.0
+
+PGh0bWw+PGJvZHkgc3R5bGU9ImZvbnQtZmFtaWx5OkFyaWFsLHNhbnMtc2VyaWY7YmFja2dyb3Vu
+ZDojZmZmZmZmIj48aDI+4KSG4KScIOCkleClgCDgpKrgpY3gpLDgpK7gpYHgpJYg4KSW4KS84KSs
+4KSw4KWH4KSCPC9oMj48cD7gpK7gpYzgpLjgpK4g4KS14KS/4KSt4KS+4KSXIOCkqOClhyDgpJzg
+pLzgpY3gpK/gpL7gpKbgpL7gpKTgpLAg4KSw4KS+4KSc4KWN4KSv4KWL4KSCIOCkruClh+CkgiDg
+pLngpLLgpY3gpJXgpYAg4KSs4KS+4KSw4KS/4KS2IOCkleClgCDgpLjgpILgpK3gpL7gpLXgpKjg
+pL4g4KSc4KSk4KS+4KSIIOCkueCliOClpDwvcD48cD7gpJbgpYfgpLI6IOCkreCkvuCksOCkpCDg
+pKjgpYcg4KSk4KWA4KS44KSw4KS+IOCkn+Clh+CkuOCljeCknyDgpJzgpYDgpKTgpL7gpaQ8L3A+
+PC9ib2R5PjwvaHRtbD4K
+
+--bench-boundary-096-0--

@@ -27,6 +27,13 @@ _client: AsyncOpenAI | None = None
 _openai: AsyncOpenAI | None = None
 _backup_off_until = 0.0
 BACKUP_OFF_SECONDS = 600
+_gemini: AsyncOpenAI | None = None
+_gemini_off_until = 0.0
+# Groq models whose daily quota is used up, and until when (monotonic). Calls to them fail at once instead of
+# waiting out a limit that lasts hours.
+_day_off: dict[str, float] = {}
+DAY_OFF_DEFAULT_SECONDS = 1800
+DAY_OFF_MAX_SECONDS = 3 * 3600
 
 # Claim-extraction instruction for screenshots (shared with the Gemma client).
 VISION_PROMPT = (
@@ -51,6 +58,10 @@ class LLMError(RuntimeError):
 
 class LLMJSONError(LLMError):
     pass
+
+
+class DailyLimitError(LLMError):
+    """A Groq model's requests- or tokens-per-day quota is used up; retrying today will not help."""
 
 
 @dataclass
@@ -172,7 +183,33 @@ def _wait(state) -> float:
     return _backoff(state)
 
 
+_DURATION = re.compile(r"try again in ((?:\d+h)?(?:\d+m(?!s))?(?:[\d.]+s)?)")
+
+
+def _seconds(text: str) -> float | None:
+    """'1h2m3.5s' / '7m12.48s' / '40s' -> seconds; None when absent."""
+    m = _DURATION.search(text)
+    if not m or not m.group(1):
+        return None
+    total = 0.0
+    for value, unit in re.findall(r"([\d.]+)([hms])", m.group(1)):
+        total += float(value) * {"h": 3600, "m": 60, "s": 1}[unit]
+    return total or None
+
+
+def _is_daily_limit(exc: Exception) -> bool:
+    text = str(exc).lower()
+    return "per day" in text or "(rpd)" in text or "(tpd)" in text
+
+
+def day_limited(model: str) -> bool:
+    until = _day_off.get(model)
+    return until is not None and time.monotonic() < until
+
+
 async def _chat_json_once(model: str, effort: str, system: str, user: str, max_tokens: int, temperature: float) -> LLMResult:
+    if day_limited(model):
+        raise DailyLimitError(f"{model}: daily quota used up")
     t0 = time.perf_counter()
     tokens = 0
     for budget in (max_tokens, max_tokens * 2):
@@ -186,6 +223,13 @@ async def _chat_json_once(model: str, effort: str, system: str, user: str, max_t
                 max_tokens=budget,
                 **_extra_params(model, effort),
             )
+        except openai.RateLimitError as exc:
+            if not _is_daily_limit(exc):
+                raise
+            wait = min(_seconds(str(exc)) or DAY_OFF_DEFAULT_SECONDS, DAY_OFF_MAX_SECONDS)
+            _day_off[model] = time.monotonic() + wait
+            logger.warning(f"{model} daily quota used up; skipping it for {int(wait // 60)} minutes")
+            raise DailyLimitError(f"{model}: daily quota used up") from exc
         except openai.BadRequestError as exc:
             # Groq rejects JSON-mode generations that were cut off or malformed.
             if "json_validate_failed" not in str(exc):
@@ -267,18 +311,57 @@ async def call_openai(system: str, user: str, max_tokens: int) -> LLMResult:
     return LLMResult(data=data, model=model, ms=ms, tokens=resp.usage.total_tokens if resp.usage else 0)
 
 
+def gemini_text_client() -> AsyncOpenAI:
+    global _gemini
+    if _gemini is None:
+        _gemini = AsyncOpenAI(api_key=settings.GEMINI_API_KEY, base_url=settings.GEMINI_OPENAI_BASE_URL,
+                              timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=1)
+    return _gemini
+
+
+def gemini_backup_ready() -> bool:
+    return (settings.GEMINI_TEXT_BACKUP and bool(settings.GEMINI_API_KEY)
+            and time.monotonic() >= _gemini_off_until)
+
+
+async def call_gemini_text(system: str, user: str, max_tokens: int) -> LLMResult:
+    """One JSON call to GEMINI_TEXT_MODEL through Gemini's OpenAI-compatible endpoint."""
+    global _gemini_off_until
+    model = settings.GEMINI_TEXT_MODEL
+    t0 = time.perf_counter()
+    try:
+        resp = await gemini_text_client().chat.completions.create(
+            model=model, response_format={"type": "json_object"}, max_tokens=max_tokens, temperature=0.2,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}])
+    except openai.RateLimitError as exc:
+        _gemini_off_until = time.monotonic() + (BACKUP_OFF_SECONDS if _is_daily_limit(exc) else 30)
+        raise LLMError(f"Gemini call failed: rate limited ({type(exc).__name__})") from exc
+    except openai.APIError as exc:
+        raise LLMError(f"Gemini call failed: {type(exc).__name__}") from exc
+    _record_usage(resp.usage)
+    data = parse_json(resp.choices[0].message.content or "")
+    ms = int((time.perf_counter() - t0) * 1000)
+    return LLMResult(data=data, model=model, ms=ms, tokens=resp.usage.total_tokens if resp.usage else 0)
+
+
 async def _or_backup(primary, system: str, user: str, max_tokens: int) -> LLMResult:
-    """Run the Groq call; if it fails for good and the OpenAI backup is on, make the same call there."""
+    """Run the Groq call; if it fails for good, make the same call on the OpenAI backup, then the Gemini one."""
     try:
         return await primary()
     except LLMError as exc:
-        if not backup_ready():
-            raise
-        logger.info(f"Groq call failed ({type(exc).__name__}); using OpenAI {settings.OPENAI_MODEL} for this call")
-        try:
-            return await call_openai(system, user, max_tokens)
-        except LLMError:
-            raise exc from None
+        if backup_ready():
+            logger.info(f"Groq call failed ({type(exc).__name__}); using OpenAI {settings.OPENAI_MODEL} for this call")
+            try:
+                return await call_openai(system, user, max_tokens)
+            except LLMError as backup_exc:
+                logger.info(f"OpenAI backup failed ({backup_exc})")
+        if gemini_backup_ready():
+            logger.info(f"Groq call failed ({type(exc).__name__}); using Gemini {settings.GEMINI_TEXT_MODEL} for this call")
+            try:
+                return await call_gemini_text(system, user, max_tokens)
+            except LLMError as backup_exc:
+                logger.info(f"Gemini backup failed ({backup_exc})")
+        raise exc from None
 
 
 async def call_nano(system: str, user: str, max_tokens: int = 1500, temperature: float = 0.2) -> LLMResult:
@@ -308,7 +391,7 @@ async def _groq_nano(system: str, user: str, max_tokens: int = 1500, temperature
     try:
         return await _chat_json_no_rate_wait(settings.NANO_MODEL, settings.NANO_REASONING_EFFORT, system, user,
                                              max_tokens, temperature)
-    except openai.RateLimitError:
+    except (openai.RateLimitError, DailyLimitError):
         if not settings.ULTRA_MODEL or settings.ULTRA_MODEL == settings.NANO_MODEL:
             return await _nano_waiting(system, user, max_tokens, temperature)
         logger.info(f"{settings.NANO_MODEL} is rate limited; using {settings.ULTRA_MODEL} for this call")
@@ -331,7 +414,7 @@ async def _groq_judge(system: str, user: str, max_tokens: int = 1600, temperatur
     try:
         return await _chat_json_no_rate_wait(settings.ULTRA_MODEL, settings.NANO_REASONING_EFFORT, system, user,
                                              max_tokens, temperature)
-    except openai.RateLimitError:
+    except (openai.RateLimitError, DailyLimitError):
         logger.info(f"{settings.ULTRA_MODEL} is rate limited; using {settings.NANO_MODEL} for this judgement")
         return await _groq_nano(system, user, max_tokens=max_tokens, temperature=temperature)
     except openai.APIError as exc:

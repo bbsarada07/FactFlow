@@ -1,0 +1,29 @@
+From: GitHub <notifications@github.com>
+To: User <user@home.example>
+Subject: [factflow] Issue #42: Settings page scrolls sideways on small phones
+Date: Thu, 22 Oct 2026 12:38:00 +0530
+Message-ID: <bench-098@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=github.com;
+ dkim=pass header.d=github.com; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-098-0"
+
+--bench-boundary-098-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+A new issue was opened: Settings page scrolls sideways on small phones. Reply=
+ to this email directly or view it on GitHub.
+
+--bench-boundary-098-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><!-- he=
+ader --><p><b>Settings page scrolls sideways on small phones</b></p><p>On a 3=
+60px wide screen the settings page can be dragged left and right.</p><!-- foo=
+ter --><p style=3D"font-size:12px;color:#666">Reply to this email directly or=
+ view it on GitHub.</p></body></html>
+
+--bench-boundary-098-0--

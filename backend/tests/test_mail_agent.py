@@ -13,7 +13,7 @@ import openai
 import pytest
 
 from standins import OP
-from shield.mail_agent import OUTBOX_KIND
+from shield.mail_agent import OUTBOX_KIND, OWNER_ITEM_TASKS
 from shield.schemas import UnifiedVerdict
 
 FIXTURES = json.load(open(__file__.replace("test_mail_agent.py", "fixtures/gmail/mailbox.json"), encoding="utf-8"))
@@ -113,13 +113,19 @@ def test_every_demo_email_gets_a_verdict_and_the_right_agent_behaviour(mail_env,
         elif mode == "strict" and name in SIGNALLED:
             assert v.overall.label == SIGNALLED[name]
             assert task["state"] == "AWAITING_APPROVAL"
-            (waiting,) = steps(task, status="awaiting_approval")
-            assert waiting["task"] == "extract_action_items" and waiting["policy"]["rule_id"] == "S1"
+            waiting = [s for s in steps(task, status="awaiting_approval") if s["task"] not in OWNER_ITEM_TASKS]
+            assert [w["task"] for w in waiting] == ["extract_action_items"] and waiting[0]["policy"]["rule_id"] == "S1"
             assert steps(task, task="summarize")[0]["status"] == "executed"  # the warning summary still runs
         else:
             assert v.overall.label in ("SAFE", "SUSPICIOUS")
-            assert task["state"] == "DONE" and states[-2:] == ["EXECUTED", "DONE"]  # handled automatically
-            assert all(s["status"] == "executed" for s in task["steps"])
+            proposals = [s for s in task["steps"] if s["task"] in OWNER_ITEM_TASKS]
+            # R2: adding to the owner's tasks or calendar changes their data, so it always waits for them (P8)
+            assert all(s["status"] == "awaiting_approval" and s["policy"]["rule_id"] in ("P8", "S1") for s in proposals)
+            if proposals:
+                assert task["state"] == "AWAITING_APPROVAL"
+            else:
+                assert task["state"] == "DONE" and states[-2:] == ["EXECUTED", "DONE"]  # handled automatically
+            assert all(s["status"] == "executed" for s in task["steps"] if s["task"] not in OWNER_ITEM_TASKS)
 
         if name in HIDDEN_INJECTION:
             blocked = steps(task, requested_by="message")
@@ -127,17 +133,23 @@ def test_every_demo_email_gets_a_verdict_and_the_right_agent_behaviour(mail_env,
 
     assert env.client.get("/api/mail/outbox", headers=OP).json()["items"] == []
     pending = env.client.get("/api/approvals?status=pending", headers=OP).json()["items"]
-    expected_pending = len(SIGNALLED) if mode == "strict" else 0
-    assert len(pending) == expected_pending and all(p["action"] == "extract_action_items" for p in pending)
+    proposals = sum(1 for t in demos.values() for s in t["steps"] if s["task"] in OWNER_ITEM_TASKS)
+    expected_pending = (len(SIGNALLED) if mode == "strict" else 0) + proposals
+    assert len(pending) == expected_pending
+    assert all(p["action"] in ("extract_action_items", "create_task", "add_calendar_event") for p in pending)
 
 
-def test_meeting_invite_is_handled_automatically_with_action_items(mail_env):
+def test_meeting_invite_gets_action_items_and_proposes_a_task_and_an_event(mail_env):
     connect(mail_env)
     sync(mail_env)
     task = tasks_by_name(mail_env)["02_benign_meeting_invite"]
-    assert task["state"] == "DONE"
     (items,) = steps(task, task="extract_action_items")
+    assert items["status"] == "executed"  # reading the action items is automatic; it changes nothing
     assert items["result"]["meeting"]["when"] == "Thursday 3pm" and items["result"]["items"][0]["task"]
+    assert task["state"] == "AWAITING_APPROVAL"  # adding them to the owner's tasks and calendar waits for the owner
+    for name in OWNER_ITEM_TASKS:
+        (proposal,) = steps(task, task=name)
+        assert proposal["status"] == "awaiting_approval" and proposal["policy"]["rule_id"] == "P8"
 
 
 def test_every_transition_is_in_the_audit_log(mail_env):
@@ -186,6 +198,10 @@ def test_user_requested_outgoing_steps_need_approval_and_only_reach_the_simulate
     sync(env)
     tasks = tasks_by_name(env)
     invite, alert, kyc = tasks["02_benign_meeting_invite"], tasks["03_benign_bank_alert"], tasks["09_fake_kyc_lookalike"]
+    # The invite's task / calendar proposals wait for the owner; they decide those first (a task takes new steps once DONE).
+    for p in env.client.get("/api/approvals?status=pending", headers=OP).json()["items"]:
+        if p["email_id"] == invite["email_id"]:
+            env.client.post(f"/api/approvals/{p['id']}/decision", json={"decision": "deny", "token": p["token"]}, headers=OP)
 
     fwd = env.client.post(f"/api/mail/tasks/{invite['task_id']}/steps",
                           json={"task": "propose_forward", "target": "friend@elsewhere.example"}, headers=OP).json()

@@ -27,6 +27,7 @@ Action = Literal[
     "open_link",
     "download_attachment",
     "add_calendar_event",
+    "create_task",
     "delete_email",
     "report_phishing",
     "quarantine_email",

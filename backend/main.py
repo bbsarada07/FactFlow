@@ -14,7 +14,7 @@ from sqlalchemy import text
 
 from api import (
     account, accuracy, admin, agent, approvals, audit, auth, benchmark, history, inbox, incidents, mail, policy, public_config,
-    registry, result, sandbox, stats, stream, verify, whatsapp,
+    items, registry, result, review, sandbox, stats, stream, verify, whatsapp,
 )
 from config import settings
 from services import egress
@@ -90,7 +90,7 @@ app.add_middleware(
 
 app.include_router(agent.account_router)
 for module in (auth, account, admin, agent, verify, stream, result, history, incidents, stats, registry, public_config, accuracy,
-               inbox, approvals, audit, policy, mail, sandbox, benchmark, whatsapp):
+               inbox, approvals, audit, policy, mail, sandbox, benchmark, whatsapp, items, review):
     app.include_router(module.router)
 
 

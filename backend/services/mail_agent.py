@@ -18,9 +18,15 @@ owned by someone else exactly like one that does not exist.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import re
 import time
 from collections import deque
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+from zoneinfo import ZoneInfo
+
+from dateutil import parser as dateparser
 
 from loguru import logger
 from pydantic import BaseModel, Field
@@ -31,7 +37,9 @@ from agents import reply_writer
 from agents.inbox_pipeline import InboxOptions, analyze
 from config import BASE_DIR, settings
 from database import connection
-from database.models import AgentAlert, Email, MailTask, OutgoingMail, ShieldApproval, SimulatedOutbox, User, iso, utcnow
+from database.models import (
+    AgentAlert, Email, MailTask, OutgoingMail, OwnerItem, ShieldApproval, SimulatedOutbox, User, iso, utcnow,
+)
 from models.groq_client import LLMError
 from services import agent_guard, files, gmail_account, mail_sender, runtime_settings, shield_runtime
 from shield import mail_agent as rules
@@ -45,6 +53,7 @@ from shield.providers.base import MailProvider, ProviderAuthError, ProviderTempo
 from shield.providers.eml import EmlProvider
 from shield.scan import PIPELINE_VERSION
 from shield.schemas import Approval, PolicyDecision, UnifiedVerdict
+from shield.textnorm import strip_invisible
 
 ACTOR = "agent:mail"
 CURSOR_OVERLAP = timedelta(minutes=2)
@@ -167,6 +176,54 @@ async def _gmail_labels(task: MailTask, add: list[str], remove: list[str] = ()) 
         return {"labels": f"not applied ({type(exc).__name__})"}
 
 
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def starts_at(when: str | None, reference: datetime | None = None) -> datetime | None:
+    """The date and time an email's wording names ("Friday 3 pm", "21 Dec 2026 11am"), read in India time, or None
+    when it names none. Only used to fill a calendar entry the owner already approved; the text itself is kept too."""
+    text = strip_invisible(when or "").strip()
+    if not text or not re.search(r"\d|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today", text, re.I):
+        return None
+    ref = (reference or datetime.now(IST)).astimezone(IST).replace(hour=9, minute=0, second=0, microsecond=0)
+    text = re.sub(r"\btomorrow\b", (ref + timedelta(days=1)).strftime("%d %b %Y"), text, flags=re.I)
+    text = re.sub(r"\btoday\b", ref.strftime("%d %b %Y"), text, flags=re.I)
+    try:
+        when_dt = dateparser.parse(text, fuzzy=True, default=ref.replace(tzinfo=None), dayfirst=True)
+    except (ValueError, OverflowError, TypeError):
+        return None
+    return when_dt.replace(tzinfo=IST) if when_dt.tzinfo is None else when_dt
+
+
+async def _add_owner_items(s, task: MailTask, step: Step, v: UnifiedVerdict, approved_by: str | None) -> list[dict]:
+    """The owner approved it: add this email's action items (propose_task) or its meeting (propose_calendar_event)
+    to their FactFlow tasks and calendar. Text comes from the quarantined reader and is stored as plain data."""
+    notes = v.reader_notes
+    received = None
+    if v.message and v.message.date:
+        with contextlib.suppress(ValueError, TypeError, IndexError):
+            received = parsedate_to_datetime(str(v.message.date))
+    rows: list[OwnerItem] = []
+    if step.task == "propose_task":
+        for item in (notes.action_items if notes else [])[:10]:
+            rows.append(OwnerItem(user_id=task.user_id, kind="task", title=strip_invisible(item.task)[:200],
+                                  when_text=(strip_invisible(item.due)[:120] if item.due else None),
+                                  starts_at=starts_at(item.due, received), email_id=task.email_id, task_id=task.id,
+                                  step_id=step.id, approved_by=approved_by))
+    elif notes and notes.meeting:
+        m = notes.meeting
+        title = strip_invisible(m.title or (v.message.subject if v.message else "") or "Meeting")[:200]
+        rows.append(OwnerItem(user_id=task.user_id, kind="event", title=title, when_text=strip_invisible(m.when)[:120] or None,
+                              starts_at=starts_at(m.when, received), location=strip_invisible(m.where or "")[:200] or None,
+                              email_id=task.email_id, task_id=task.id, step_id=step.id, approved_by=approved_by))
+    if not rows:
+        raise PermissionError("there is nothing to add from this email")
+    for row in rows:
+        s.add(row)
+    await s.flush()
+    return [r.to_dict() for r in rows]
+
+
 async def _execute(s, task: MailTask, steps: list[Step], step: Step, v: UnifiedVerdict,
                    approved_by: str | None = None) -> None:
     """Carry out one allowed or approved step, inside FactFlow only. Runs at most once per step.
@@ -213,6 +270,8 @@ async def _execute(s, task: MailTask, steps: list[Step], step: Step, v: UnifiedV
             await s.flush()
             step.result = {**step.result, "outbox_id": entry.id, "simulated": True,
                            "note": "Demo inbox: simulated, nothing was sent."}
+    elif step.task in rules.OWNER_ITEM_TASKS:
+        step.result = {**step.result, "items": await _add_owner_items(s, task, step, v, approved_by)}
     elif step.task in rules.OUTBOX_KIND:
         subject = v.message.subject if v.message else ""
         entry = SimulatedOutbox(user_id=task.user_id, task_id=task.id, step_id=step.id, email_id=task.email_id,

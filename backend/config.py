@@ -20,7 +20,8 @@ class Settings(BaseSettings):
     ULTRA_MODEL: str = "openai/gpt-oss-120b"
     VISION_MODEL: str = "qwen/qwen3.8-27b"
     # Provider routing. Every verdict, reason, correction and harm score comes from the reasoning
-    # provider, which can only be Groq. Gemma 4 (Gemini API) only reads screenshots: it returns
+    # provider, which can only be Groq (its backups, OpenAI and the opt-in Gemini text backup, run only when Groq
+    # fails; D100, D101). Gemma 4 (Gemini API) only reads screenshots: it returns
     # the visible text and a few visible cues, never a verdict. VISION_PROVIDER "gemini" falls
     # back to Tesseract when the key is missing or Gemma fails; "none" means Tesseract only.
     REASONING_PROVIDER: Literal["groq"] = "groq"
@@ -34,6 +35,11 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-5.4-mini"
     OPENAI_REASONING_EFFORT: str = "low"  # sent only to reasoning models (gpt-5*, o*); empty = model default
     OPENAI_JUDGE: bool = False
+    # Second backup, after OpenAI: Gemini through its OpenAI-compatible endpoint, with GEMINI_API_KEY. Off by default
+    # because it lets Gemini write verdicts when Groq cannot (D101); turn it on when Groq's daily quota runs out.
+    GEMINI_TEXT_BACKUP: bool = False
+    GEMINI_TEXT_MODEL: str = "gemini-flash-lite-latest"
+    GEMINI_OPENAI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     GEMMA_MODEL: str = "gemma-4-26b-a4b-it"  # listed by the Gemini API models endpoint, 2026-10-21
     GEMMA_MAX_IMAGE_BYTES: int = 5 * 1024 * 1024
     # Sent only to models that accept it (gpt-oss family); blank disables.

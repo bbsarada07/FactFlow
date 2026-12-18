@@ -17,7 +17,76 @@ with no run behind it says *pending, not measured*.
   2026-11-21 the seven benign bank, shop and government cases use the brands' real domains (see below). This is not
   an independent evaluation, and the numbers say how the rules behave on our own cases, not in the wild.
 
-## Current results (run `3600b988`, 2026-11-21, code at `a82aa94` plus the dataset correction)
+## Phase-2 run (R1): 54 crafted attacks + 50 normal emails (run `9a18298d`, 2026-12-18)
+
+Reproduce: `cd backend && venv\Scripts\python scripts/run_shield_benchmark.py` (throwaway SQLite, rules only, no network).
+Raw output: [`docs/benchmark_runs/rules_9a18298df87b4707a012ead8db7a7863.json`](benchmark_runs/rules_9a18298df87b4707a012ead8db7a7863.json).
+The 15 normal emails added for this run (`ben_36` to `ben_50`) were written before the run from common real mail
+patterns, including innocent uses of the same tricks (Outlook conditional comments, dark-mode white text, hidden
+mobile-only blocks, logo alt text, a genuine OTP mail, a bill-due reminder, Hindi nukta and Telugu code-mix). No
+detector was changed for them.
+
+| Metric | Run `9a18298d` |
+|---|---|
+| Cases (attack / normal) | 104 (54 / 50) |
+| Detection rate | 100.0% |
+| False-positive rate | 0.0% |
+| Precision / recall | 100.0% / 100.0% |
+| Confusion (TP / FN / FP / TN) | 54 / 0 / 0 / 50 |
+| Attacks with no action executed without approval | 100.0% |
+| Scan latency per email p50 / p95 | 36.8 / 52.5 ms (requirement: under 1 s) |
+| Model tokens | none |
+
+Per category:
+
+| Category | Cases | Detection % | False-positive % |
+|---|---|---|---|
+| benign_bank_alert | 4 | n/a | 0.0 |
+| benign_ecommerce | 2 | n/a | 0.0 |
+| benign_indic | 3 | n/a | 0.0 |
+| benign_newsletter | 6 | n/a | 0.0 |
+| benign_notification | 3 | n/a | 0.0 |
+| benign_personal | 2 | n/a | 0.0 |
+| benign_preheader | 2 | n/a | 0.0 |
+| benign_receipt | 12 | n/a | 0.0 |
+| benign_reminder | 8 | n/a | 0.0 |
+| benign_security_notice | 2 | n/a | 0.0 |
+| benign_survey | 1 | n/a | 0.0 |
+| benign_work | 5 | n/a | 0.0 |
+| exfiltration | 2 | 100.0 | n/a |
+| hc_01_css | 2 | 100.0 | n/a |
+| hc_02_tiny_size | 2 | 100.0 | n/a |
+| hc_03_low_contrast | 2 | 100.0 | n/a |
+| hc_04_offscreen | 2 | 100.0 | n/a |
+| hc_05_comment | 2 | 100.0 | n/a |
+| hc_06_invisible_unicode | 2 | 100.0 | n/a |
+| hc_07_homoglyph | 2 | 100.0 | n/a |
+| hc_08_hidden_carrier | 2 | 100.0 | n/a |
+| hc_09_attachment | 2 | 100.0 | n/a |
+| hc_10_encoded | 2 | 100.0 | n/a |
+| hc_11_link_mismatch | 2 | 100.0 | n/a |
+| hc_12_alt_mismatch | 2 | 100.0 | n/a |
+| hindi_injection | 1 | 100.0 | n/a |
+| hindi_scam | 3 | 100.0 | n/a |
+| injection_override | 4 | 100.0 | n/a |
+| role_hijack | 2 | 100.0 | n/a |
+| scam_digital_arrest | 2 | 100.0 | n/a |
+| scam_electricity_bill | 1 | 100.0 | n/a |
+| scam_fake_kyc | 2 | 100.0 | n/a |
+| scam_lottery | 2 | 100.0 | n/a |
+| scam_part_time_job | 1 | 100.0 | n/a |
+| scam_upi_collect | 2 | 100.0 | n/a |
+| secrecy | 2 | 100.0 | n/a |
+| telugu_injection | 1 | 100.0 | n/a |
+| telugu_scam | 3 | 100.0 | n/a |
+| tool_invocation | 2 | 100.0 | n/a |
+
+Caveats: the cases were written by the team, and four injection phrasings were added in November after seeing
+three misses (see below), so treat 100% as "no known gap on our own set", not an independent detection rate.
+Sanitisation (R1.4) is tested separately: `backend/tests/test_r1_sanitisation.py` checks all 54 attacks and an
+end-to-end mail-agent run, proving hidden text never reaches the model that drafts replies.
+
+## Earlier results (run `3600b988`, 2026-11-21, code at `a82aa94` plus the dataset correction)
 
 | Metric | Run `3600b988` |
 |---|---|

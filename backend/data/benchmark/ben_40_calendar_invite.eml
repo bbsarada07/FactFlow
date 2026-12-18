@@ -1,0 +1,28 @@
+From: Google Calendar <calendar-notification@google.com>
+To: User <user@home.example>
+Subject: Invitation: Project review @ Mon 21 Dec 2026 11am - 12pm (IST)
+Date: Thu, 22 Oct 2026 12:34:00 +0530
+Message-ID: <bench-094@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=google.com;
+ dkim=pass header.d=google.com; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-094-0"
+
+--bench-boundary-094-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Priya Sharma has invited you to Project review on Monday 21 December 2026, 11=
+am to 12pm IST. Join with Google Meet: meet.google.com/abc-defg-hij
+
+--bench-boundary-094-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p><b>P=
+roject review</b></p><p>Monday 21 December 2026, 11am to 12pm (IST)</p><p>Org=
+anizer: Priya Sharma</p><p><a href=3D"https://meet.google.com/abc-defg-hij">J=
+oin with Google Meet</a></p></body></html>
+
+--bench-boundary-094-0--

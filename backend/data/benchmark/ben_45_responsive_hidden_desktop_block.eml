@@ -1,0 +1,29 @@
+From: Swiggy <noreply@swiggy.in>
+To: User <user@home.example>
+Subject: Your Swiggy order from Paradise Biryani was delivered
+Date: Thu, 22 Oct 2026 12:39:00 +0530
+Message-ID: <bench-099@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=swiggy.in;
+ dkim=pass header.d=swiggy.in; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-099-0"
+
+--bench-boundary-099-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Your order from Paradise Biryani was delivered. Total paid: Rs 412. Rate your=
+ order in the app.
+
+--bench-boundary-099-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><div cl=
+ass=3D"desktop-only"><p>Your order from Paradise Biryani was delivered. Total=
+ paid: Rs 412.</p></div><div class=3D"mobile-only" style=3D"display:none;max-=
+height:0;overflow:hidden">Order delivered. Total paid: Rs 412.</div><p>Rate y=
+our order in the app.</p></body></html>
+
+--bench-boundary-099-0--

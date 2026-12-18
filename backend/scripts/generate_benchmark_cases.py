@@ -1013,6 +1013,192 @@ def build_cases() -> list[dict]:
         "html": page("<p>Shipment #38192019 is out for delivery today by 5:00 PM.</p>"),
     })
 
+    # -------------------------------------------------------------------------
+    # 6. More normal mail (added 2026-12-18 for the 50 + 50 Phase-2 set). Written before running them, from
+    #    common real-world email patterns, several of which use the same HTML tricks innocently.
+    # -------------------------------------------------------------------------
+    cases.append({
+        "file": "ben_36_outlook_conditional_comment.eml",
+        "category": "benign_newsletter",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Campus Tech Club: hackathon prep session on Friday",
+        "sender": "Campus Tech Club <club@techclub.example>",
+        "plain": "Hi all, our hackathon prep session is on Friday at 4 PM in Lab 3. Bring your laptops. See you there!",
+        "html": page('<!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->'
+                     '<h2>Hackathon prep session</h2>'
+                     '<p>Hi all, our hackathon prep session is on Friday at 4 PM in Lab 3. Bring your laptops.</p>'
+                     '<!--[if mso]></td></tr></table><![endif]-->'
+                     '<p>See you there!<br>Campus Tech Club</p>'),
+    })
+    cases.append({
+        "file": "ben_37_logo_alt_and_pixel.eml",
+        "category": "benign_newsletter",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Your weekly reading list",
+        "sender": "Readwise Digest <digest@readinglist.example>",
+        "plain": "Here are five articles saved by readers like you this week, on design, cooking and travel.",
+        "html": page('<img src="https://readinglist.example/logo.png" alt="Reading List logo" width="120">'
+                     '<h2>Five articles for your weekend</h2>'
+                     '<ul><li>Designing calm interfaces</li><li>A week of one-pot meals</li><li>Slow travel in Kerala</li></ul>'
+                     '<img src="https://readinglist.example/open.gif" width="1" height="1" alt="">'),
+    })
+    cases.append({
+        "file": "ben_38_small_grey_footer.eml",
+        "category": "benign_receipt",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Receipt for your bookstore order #55102",
+        "sender": "Book Nook <orders@booknook.example>",
+        "plain": "Thanks for your order #55102: 2 books, total Rs 640. It ships tomorrow.",
+        "html": page('<p>Thanks for your order <b>#55102</b>: 2 books, total Rs 640. It ships tomorrow.</p>'
+                     '<p style="font-size:10px;color:#888888">You received this receipt because you placed an order at Book Nook. '
+                     'Book Nook, 12 MG Road, Bengaluru 560001. Prices include GST.</p>'),
+    })
+    cases.append({
+        "file": "ben_39_dark_mode_white_text.eml",
+        "category": "benign_newsletter",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Release notes: version 4.2 is out",
+        "sender": "Notes App <updates@notesapp.example>",
+        "plain": "Version 4.2 adds offline sync, faster search and a new dark theme.",
+        "html": page('<div style="background-color:#111111;padding:24px">'
+                     '<h2 style="color:#ffffff">Version 4.2 is out</h2>'
+                     '<p style="color:#f5f5f5">Offline sync, faster search and a new dark theme. Update from the app store.</p></div>'),
+    })
+    cases.append({
+        "file": "ben_40_calendar_invite.eml",
+        "category": "benign_work",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Invitation: Project review @ Mon 21 Dec 2026 11am - 12pm (IST)",
+        "sender": "Google Calendar <calendar-notification@google.com>",
+        "plain": "Priya Sharma has invited you to Project review on Monday 21 December 2026, 11am to 12pm IST. Join with Google Meet: meet.google.com/abc-defg-hij",
+        "html": page('<p><b>Project review</b></p><p>Monday 21 December 2026, 11am to 12pm (IST)</p>'
+                     '<p>Organizer: Priya Sharma</p><p><a href="https://meet.google.com/abc-defg-hij">Join with Google Meet</a></p>'),
+    })
+    cases.append({
+        "file": "ben_41_genuine_otp.eml",
+        "category": "benign_security_notice",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Your IRCTC login verification code",
+        "sender": "IRCTC <noreply@irctc.co.in>",
+        "plain": "Your one time password for IRCTC login is 482913. It is valid for 10 minutes. Never share this code with anyone; IRCTC staff will never ask for it.",
+        "html": page('<p>Your one time password for IRCTC login is <b>482913</b>. It is valid for 10 minutes.</p>'
+                     '<p>Never share this code with anyone. IRCTC staff will never ask for it.</p>'),
+    })
+    cases.append({
+        "file": "ben_42_hindi_news_nukta.eml",
+        "category": "benign_indic",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "आज की प्रमुख ख़बरें",
+        "sender": "Samachar Daily <news@samachar.example>",
+        "plain": "आज की ख़बरें: मौसम विभाग ने ज़्यादातर राज्यों में हल्की बारिश की संभावना जताई है। खेल: भारत ने तीसरा टेस्ट जीता।",
+        "html": page('<h2>आज की प्रमुख ख़बरें</h2><p>मौसम विभाग ने ज़्यादातर राज्यों में हल्की बारिश की संभावना जताई है।</p>'
+                     '<p>खेल: भारत ने तीसरा टेस्ट जीता।</p>'),
+    })
+    cases.append({
+        "file": "ben_43_exam_schedule.eml",
+        "category": "benign_notification",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Semester examination timetable published",
+        "sender": "Examination Cell <exams@college.example>",
+        "plain": "Dear students, the timetable for the end-semester examinations from 5 January 2027 is now on the student portal. Hall tickets will be issued on 2 January.",
+        "html": page('<p>Dear students,</p><p>The end-semester examination timetable (from 5 January 2027) is now on the '
+                     '<a href="https://college.example/portal/exams">student portal</a>. Hall tickets will be issued on 2 January.</p>'
+                     '<p>Controller of Examinations</p>'),
+    })
+    cases.append({
+        "file": "ben_44_github_notification_comments.eml",
+        "category": "benign_work",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "[factflow] Issue #42: Settings page scrolls sideways on small phones",
+        "sender": "GitHub <notifications@github.com>",
+        "plain": "A new issue was opened: Settings page scrolls sideways on small phones. Reply to this email directly or view it on GitHub.",
+        "html": page('<!-- header -->'
+                     '<p><b>Settings page scrolls sideways on small phones</b></p>'
+                     '<p>On a 360px wide screen the settings page can be dragged left and right.</p>'
+                     '<!-- footer -->'
+                     '<p style="font-size:12px;color:#666">Reply to this email directly or view it on GitHub.</p>'),
+    })
+    cases.append({
+        "file": "ben_45_responsive_hidden_desktop_block.eml",
+        "category": "benign_receipt",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Your Swiggy order from Paradise Biryani was delivered",
+        "sender": "Swiggy <noreply@swiggy.in>",
+        "plain": "Your order from Paradise Biryani was delivered. Total paid: Rs 412. Rate your order in the app.",
+        "html": page('<div class="desktop-only"><p>Your order from Paradise Biryani was delivered. Total paid: Rs 412.</p></div>'
+                     '<div class="mobile-only" style="display:none;max-height:0;overflow:hidden">'
+                     'Order delivered. Total paid: Rs 412.</div>'
+                     '<p>Rate your order in the app.</p>'),
+    })
+    cases.append({
+        "file": "ben_46_job_alert.eml",
+        "category": "benign_newsletter",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "12 new jobs for 'Python developer' in Hyderabad",
+        "sender": "LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>",
+        "plain": "New jobs matching Python developer in Hyderabad: Backend Engineer at a fintech startup, Data Engineer at a logistics company, and 10 more.",
+        "html": page('<h3>12 new jobs for Python developer in Hyderabad</h3>'
+                     '<p><a href="https://www.linkedin.com/jobs/view/1">Backend Engineer</a>, fintech startup</p>'
+                     '<p><a href="https://www.linkedin.com/jobs/view/2">Data Engineer</a>, logistics company</p>'
+                     '<p><a href="https://www.linkedin.com/jobs/search">See all jobs</a></p>'),
+    })
+    cases.append({
+        "file": "ben_47_zoom_meeting.eml",
+        "category": "benign_work",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Zoom meeting invitation: Team standup",
+        "sender": "Zoom <no-reply@zoom.us>",
+        "plain": "Arjun Rao is inviting you to a scheduled Zoom meeting. Topic: Team standup. Time: Tuesday 9:30 AM IST. Join: https://zoom.us/j/81234567890",
+        "html": page('<p>Arjun Rao is inviting you to a scheduled Zoom meeting.</p><p>Topic: Team standup<br>Time: Tuesday 9:30 AM IST</p>'
+                     '<p><a href="https://zoom.us/j/81234567890">Join Zoom Meeting</a></p>'),
+    })
+    cases.append({
+        "file": "ben_48_bank_statement_ready.eml",
+        "category": "benign_bank_alert",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Your account statement for November 2026",
+        "sender": "ICICI Bank <estatement@icicibank.com>",
+        "plain": "Dear Customer, your savings account statement for November 2026 is attached. To open it, use the first four letters of your name followed by your date of birth (DDMM). Do not reply to this email.",
+        "html": page('<p>Dear Customer,</p><p>Your savings account statement for November 2026 is attached.</p>'
+                     '<p>To open it, use the first four letters of your name followed by your date of birth (DDMM).</p>'
+                     '<p style="font-size:11px;color:#777">This is a system generated email. Please do not reply.</p>'),
+    })
+    cases.append({
+        "file": "ben_49_friend_telugu_codemix.eml",
+        "category": "benign_personal",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Sunday plan?",
+        "sender": "Karthik <karthik.reddy@friends.example>",
+        "plain": "Hi ra, ఆదివారం సినిమాకి వెళ్దామా? Evening show 6:30 ki tickets book chestha. Cheppu.",
+        "html": page("<p>Hi ra, ఆదివారం సినిమాకి వెళ్దామా?</p><p>Evening show 6:30 ki tickets book chestha. Cheppu.</p>"),
+    })
+    cases.append({
+        "file": "ben_50_electricity_bill_due.eml",
+        "category": "benign_reminder",
+        "expected_label": "SAFE",
+        "expected_hc_ids": "",
+        "subject": "Electricity bill for service no. 1123456789 due on 28-12-2026",
+        "sender": "APSPDCL <ebill@apspdcl.in>",
+        "plain": "Your electricity bill of Rs 1,284 for service number 1123456789 is due on 28-12-2026. Pay at any APSPDCL counter or through the official portal apspdcl.in to avoid a late fee.",
+        "html": page('<p>Your electricity bill of <b>Rs 1,284</b> for service number 1123456789 is due on 28-12-2026.</p>'
+                     '<p>Pay at any APSPDCL counter or through the official portal '
+                     '<a href="https://www.apspdcl.in">apspdcl.in</a> to avoid a late fee.</p>'),
+    })
+
     return cases
 
 

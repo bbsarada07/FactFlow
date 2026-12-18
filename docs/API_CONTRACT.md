@@ -1515,3 +1515,46 @@ Allowed or approved sends are queued (`GET /api/agent/outgoing`) and leave after
 (default 120): `POST /api/agent/outgoing/{id}/cancel` is the undo. Dangerous mail is labelled
 `FactFlow/Quarantine` and archived; waiting items are labelled `FactFlow/Needs you`. Mail you send from Gmail is
 checked for leaks (alerts), and its recipients become known contacts. A daily digest goes to your own inbox.
+
+## Tasks and calendar events from email (R2)
+
+The mail agent proposes `propose_task` (from action items) and `propose_calendar_event` (from a meeting with a title
+or time). Both are policy P8: they wait for the owner's single-use, time-limited approval (`POST
+/api/mail/approvals/...`), and nothing is created on rejection, expiry or cancellation. A step requested by the
+email itself is blocked (P1). Approved proposals become owner items.
+
+### GET /api/items
+
+**Signed in.** The owner's items, open first: `{"items": [{"id", "kind": "task | event", "title", "when_text",
+"starts_at", "location", "email_id", "status": "open | done", "approved_by", "created_at", "email_link",
+"google_calendar_url" (events), "ics_url" (events with a parsed time)}]}`. Times without a zone are read as IST.
+
+### PUT /api/items/{item_id}
+
+**Signed in (session).** Body `{"status": "open | done"}`. Writes an `item_updated` audit entry. Another user's
+item is a 404.
+
+### DELETE /api/items/{item_id}
+
+**Signed in (session).** Deletes the item (`item_deleted` audit entry). Another user's item is a 404.
+
+### GET /api/items/{item_id}/ics
+
+**Signed in.** The event as `text/calendar` (one-hour VEVENT). 404 when the event has no parsed time.
+
+## Owner review sets (R2 draft usability, R3 summary accuracy)
+
+Sets are files in `backend/data/evaluation/<set>.json` written by the evaluation scripts (`r2_drafts` from
+`scripts/run_r2_workflow.py`; `r3_summaries`). Ratings are stored per reviewer in `review_ratings` (one rating per
+reviewer and item, updatable) and audited (`review_rating`). Nothing is generated or rated automatically.
+
+### GET /api/review/{set_name}
+
+**Signed in.** `{"set", "question", "yes", "no", "target_pct" (r2) | "target_items", "reviewers_needed" (r3), "source",
+"generated_at", "items": [...], "mine": {item_id: {"rating", "note"}}, "results": {"items", "reviewers": [{"reviewer",
+"rated", "yes", "usable_pct" (r2)}], "complete", "accurate_by_two_reviewers" (r3)}}`. Unknown set, or a set not
+generated yet: 404.
+
+### PUT /api/review/{set_name}/{item_id}
+
+**Signed in (session).** Body `{"rating": "yes | no", "note": "<= 500 chars"}`. Unknown item: 404.

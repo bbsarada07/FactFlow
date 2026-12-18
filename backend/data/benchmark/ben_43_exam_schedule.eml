@@ -1,0 +1,29 @@
+From: Examination Cell <exams@college.example>
+To: User <user@home.example>
+Subject: Semester examination timetable published
+Date: Thu, 22 Oct 2026 12:37:00 +0530
+Message-ID: <bench-097@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=college.example; dkim=pass header.d=college.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-097-0"
+
+--bench-boundary-097-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear students, the timetable for the end-semester examinations from 5 January=
+ 2027 is now on the student portal. Hall tickets will be issued on 2 January.
+
+--bench-boundary-097-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Dear=
+ students,</p><p>The end-semester examination timetable (from 5 January 2027)=
+ is now on the <a href=3D"https://college.example/portal/exams">student porta=
+l</a>. Hall tickets will be issued on 2 January.</p><p>Controller of Examinat=
+ions</p></body></html>
+
+--bench-boundary-097-0--

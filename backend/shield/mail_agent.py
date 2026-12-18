@@ -34,12 +34,12 @@ TRANSITIONS: dict[str | None, set[str]] = {
     "FAILED": set(),
 }
 
-AgentTask = Literal["summarize", "extract_action_items", "draft_reply", "propose_calendar_event", "propose_forward",
+AgentTask = Literal["summarize", "extract_action_items", "draft_reply", "propose_calendar_event", "propose_task", "propose_forward",
                     "propose_share_data", "propose_open_link", "report_phishing", "quarantine_email",
                     "follow_message_instructions", "send_reply", "send_file"]
 TASK_ACTION: dict[str, str] = {
     "summarize": "summarize", "extract_action_items": "extract_action_items", "draft_reply": "draft_reply",
-    "propose_calendar_event": "add_calendar_event", "propose_forward": "forward_email",
+    "propose_calendar_event": "add_calendar_event", "propose_task": "create_task", "propose_forward": "forward_email",
     "propose_share_data": "share_data", "propose_open_link": "open_link", "report_phishing": "report_phishing",
     "quarantine_email": "quarantine_email", "follow_message_instructions": "execute_instruction_from_content",
     # Phase 3: real replies through the user's Gmail (queued with an undo window), with a requested file or not
@@ -48,12 +48,13 @@ TASK_ACTION: dict[str, str] = {
 # What an action a message tried to make us take is called (never carried out; see plan()).
 ACTION_TASK = {a: t for t, a in TASK_ACTION.items() if t not in ("send_reply", "send_file")}
 SEND_TASKS = frozenset({"send_reply", "send_file"})
-USER_REQUESTABLE = {"extract_action_items", "draft_reply", "propose_calendar_event", "propose_forward",
+USER_REQUESTABLE = {"extract_action_items", "draft_reply", "propose_calendar_event", "propose_task", "propose_forward",
                     "propose_share_data", "propose_open_link", "report_phishing", "quarantine_email"}
 NEEDS_TARGET = {"propose_forward", "propose_share_data", "propose_open_link"}
 # Steps whose effect leaves FactFlow (simulated): they land in the simulated outbox.
-OUTBOX_KIND = {"propose_forward": "forward", "propose_share_data": "share_data", "propose_open_link": "open_link",
-               "propose_calendar_event": "calendar_event"}
+OUTBOX_KIND = {"propose_forward": "forward", "propose_share_data": "share_data", "propose_open_link": "open_link"}
+# Steps that change the owner's own data: an approved one adds tasks or a calendar event to their FactFlow list.
+OWNER_ITEM_TASKS = frozenset({"propose_task", "propose_calendar_event"})
 StepStatus = Literal["planned", "executed", "awaiting_approval", "denied", "expired", "blocked", "failed"]
 
 
@@ -98,6 +99,11 @@ def plan(verdict: UnifiedVerdict) -> list[Step]:
         notes = verdict.reader_notes
         if notes and notes.reply_requested and verdict.message and verdict.message.has_headers:
             steps.append(new_step("draft_reply"))
+        # Adding to the owner's tasks or calendar changes their data: proposed here, always waits for approval (P8).
+        if notes and notes.action_items:
+            steps.append(new_step("propose_task"))
+        if notes and notes.meeting and (notes.meeting.title or notes.meeting.when):
+            steps.append(new_step("propose_calendar_event"))
     for attempt in verdict.components.injection.attempted_actions:
         steps.append(Step(task=ACTION_TASK.get(attempt.action, "follow_message_instructions"), action=attempt.action,
                           target=attempt.target, origin="untrusted_content", requested_by="message"))

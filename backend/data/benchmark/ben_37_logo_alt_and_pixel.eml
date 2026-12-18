@@ -1,0 +1,31 @@
+From: Readwise Digest <digest@readinglist.example>
+To: User <user@home.example>
+Subject: Your weekly reading list
+Date: Thu, 22 Oct 2026 12:31:00 +0530
+Message-ID: <bench-091@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=readinglist.example; dkim=pass header.d=readinglist.example;
+ dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-091-0"
+
+--bench-boundary-091-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Here are five articles saved by readers like you this week, on design, cookin=
+g and travel.
+
+--bench-boundary-091-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><img sr=
+c=3D"https://readinglist.example/logo.png" alt=3D"Reading List logo" width=3D=
+"120"><h2>Five articles for your weekend</h2><ul><li>Designing calm interface=
+s</li><li>A week of one-pot meals</li><li>Slow travel in Kerala</li></ul><img=
+ src=3D"https://readinglist.example/open.gif" width=3D"1" height=3D"1" alt=3D=
+""></body></html>
+
+--bench-boundary-091-0--

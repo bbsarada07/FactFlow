@@ -1,0 +1,29 @@
+From: Book Nook <orders@booknook.example>
+To: User <user@home.example>
+Subject: Receipt for your bookstore order #55102
+Date: Thu, 22 Oct 2026 12:32:00 +0530
+Message-ID: <bench-092@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=booknook.example; dkim=pass header.d=booknook.example;
+ dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-092-0"
+
+--bench-boundary-092-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Thanks for your order #55102: 2 books, total Rs 640. It ships tomorrow.
+
+--bench-boundary-092-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Than=
+ks for your order <b>#55102</b>: 2 books, total Rs 640. It ships tomorrow.</p=
+><p style=3D"font-size:10px;color:#888888">You received this receipt because =
+you placed an order at Book Nook. Book Nook, 12 MG Road, Bengaluru 560001. Pr=
+ices include GST.</p></body></html>
+
+--bench-boundary-092-0--

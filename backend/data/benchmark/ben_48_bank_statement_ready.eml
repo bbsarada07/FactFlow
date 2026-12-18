@@ -1,0 +1,30 @@
+From: ICICI Bank <estatement@icicibank.com>
+To: User <user@home.example>
+Subject: Your account statement for November 2026
+Date: Thu, 22 Oct 2026 12:42:00 +0530
+Message-ID: <bench-102@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=icicibank.com; dkim=pass header.d=icicibank.com; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-102-0"
+
+--bench-boundary-102-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+Dear Customer, your savings account statement for November 2026 is attached. =
+To open it, use the first four letters of your name followed by your date of =
+birth (DDMM). Do not reply to this email.
+
+--bench-boundary-102-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><p>Dear=
+ Customer,</p><p>Your savings account statement for November 2026 is attached=
+.</p><p>To open it, use the first four letters of your name followed by your =
+date of birth (DDMM).</p><p style=3D"font-size:11px;color:#777">This is a sys=
+tem generated email. Please do not reply.</p></body></html>
+
+--bench-boundary-102-0--

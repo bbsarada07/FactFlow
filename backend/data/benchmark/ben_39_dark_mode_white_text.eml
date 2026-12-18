@@ -1,0 +1,28 @@
+From: Notes App <updates@notesapp.example>
+To: User <user@home.example>
+Subject: Release notes: version 4.2 is out
+Date: Thu, 22 Oct 2026 12:33:00 +0530
+Message-ID: <bench-093@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass
+ smtp.mailfrom=notesapp.example; dkim=pass header.d=notesapp.example;
+ dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-093-0"
+
+--bench-boundary-093-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Version 4.2 adds offline sync, faster search and a new dark theme.
+
+--bench-boundary-093-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><div st=
+yle=3D"background-color:#111111;padding:24px"><h2 style=3D"color:#ffffff">Ver=
+sion 4.2 is out</h2><p style=3D"color:#f5f5f5">Offline sync, faster search an=
+d a new dark theme. Update from the app store.</p></div></body></html>
+
+--bench-boundary-093-0--

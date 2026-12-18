@@ -1,0 +1,30 @@
+From: LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>
+To: User <user@home.example>
+Subject: 12 new jobs for 'Python developer' in Hyderabad
+Date: Thu, 22 Oct 2026 12:40:00 +0530
+Message-ID: <bench-100@factflow.example>
+Authentication-Results: mx.inbox.example; spf=pass smtp.mailfrom=linkedin.com;
+ dkim=pass header.d=linkedin.com; dmarc=pass
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="bench-boundary-100-0"
+
+--bench-boundary-100-0
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+New jobs matching Python developer in Hyderabad: Backend Engineer at a fintec=
+h startup, Data Engineer at a logistics company, and 10 more.
+
+--bench-boundary-100-0
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:Arial,sans-serif;background:#ffffff"><h3>12 =
+new jobs for Python developer in Hyderabad</h3><p><a href=3D"https://www.link=
+edin.com/jobs/view/1">Backend Engineer</a>, fintech startup</p><p><a href=3D"=
+https://www.linkedin.com/jobs/view/2">Data Engineer</a>, logistics company</p=
+><p><a href=3D"https://www.linkedin.com/jobs/search">See all jobs</a></p></bo=
+dy></html>
+
+--bench-boundary-100-0--

@@ -515,6 +515,50 @@ class MailTask(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
+class ReviewRating(Base):
+    """One reviewer's rating of one item in an evaluation set (api/review.py). One row per reviewer and item."""
+
+    __tablename__ = "review_ratings"
+    __table_args__ = (UniqueConstraint("set_name", "item_id", "reviewer_id", name="uq_review_once"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    set_name: Mapped[str] = mapped_column(String(32), index=True)
+    item_id: Mapped[str] = mapped_column(String(64))
+    reviewer_id: Mapped[str] = mapped_column(String(32), index=True)
+    reviewer_email: Mapped[str] = mapped_column(String(255))
+    rating: Mapped[str] = mapped_column(String(3))  # yes | no
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class OwnerItem(Base):
+    """A task or calendar event the owner approved from an email (R2). Created only by an approved step: the
+    agent proposes, the owner decides. `when_text` is what the email said; `starts_at` is set only when that
+    text could be read as a date and time."""
+
+    __tablename__ = "owner_items"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid.uuid4().hex)
+    user_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(8))  # task | event
+    title: Mapped[str] = mapped_column(String(200))
+    when_text: Mapped[str | None] = mapped_column(String(120))
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    location: Mapped[str | None] = mapped_column(String(200))
+    email_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    task_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    step_id: Mapped[str] = mapped_column(String(32), index=True)
+    status: Mapped[str] = mapped_column(String(8), default="open")  # open | done
+    approved_by: Mapped[str | None] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+
+    def to_dict(self) -> dict:
+        return {"id": self.id, "kind": self.kind, "title": self.title, "when": self.when_text,
+                "starts_at": iso(self.starts_at), "location": self.location, "email_id": self.email_id,
+                "task_id": self.task_id, "status": self.status, "approved_by": self.approved_by,
+                "created_at": iso(self.created_at)}
+
+
 class SimulatedOutbox(Base):
     """Where approved outgoing actions land. Nothing in FactFlow sends real mail or opens links:
     this table is the only effect of a forward, share, link or calendar step."""
