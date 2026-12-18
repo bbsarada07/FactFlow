@@ -12,6 +12,7 @@ DUMMY_KEYS = {
     "GEMINI_API_KEY": "test-gemini-key-not-a-secret",
     "NEWS_API_KEY": "newsapiHEALTHTESTKEY000000",
     "GOOGLE_FACT_CHECK_API_KEY": "test-factcheck-key-not-a-secret",
+    "OPENAI_API_KEY": "sk-test-openai-key-not-a-secret",
 }
 
 
@@ -73,14 +74,15 @@ def test_health_reports_providers_and_key_flags_without_values(client, monkeypat
     body = r.json()
     assert body["build_commit"] == "abc1234"
     assert body["reasoning_provider"] == "groq" and body["vision_provider"] == "gemini"
-    assert body["keys_configured"] == {"groq": True, "gemini": True, "news_api": True, "google_fact_check": True}
+    assert body["keys_configured"] == {"groq": True, "gemini": True, "openai": True, "news_api": True,
+                                       "google_fact_check": True}
     for value in DUMMY_KEYS.values():
         assert value not in r.text
 
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
     monkeypatch.setattr(settings, "NEWS_API_KEY", "")
     flags = client.get("/health").json()["keys_configured"]
-    assert flags == {"groq": True, "gemini": False, "news_api": False, "google_fact_check": True}
+    assert flags == {"groq": True, "gemini": False, "openai": True, "news_api": False, "google_fact_check": True}
 
 
 def test_health_never_reports_a_credentialed_url(client, monkeypatch):

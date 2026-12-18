@@ -6,6 +6,10 @@
   results, and the report link. Built only from fixed templates (shield/config/whatsapp_templates.yml)
   and FactFlow's own findings, never from model output or the message, so a hostile message cannot
   write FactFlow's reply. "limited check" marks a rules-only result.
+- build_factcheck_reply: when the message made checkable claims: per claim the verdict, a fixed one-line
+  reason, the publishers checked and the public verdict link, then any scam warnings. The one exception to
+  "never from the message" is the claim itself, quoted back to its sender: clipped, links and numbers
+  removed, inside quotes, so it reads as a quotation and cannot carry a link or a phone number.
 - strip_message_text: the copy of a verdict that may be stored: the message text and every excerpt
   of it are removed (claims stay: they are already PII-redacted and are kept by the fact-check pipeline).
 """
@@ -13,12 +17,18 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from shield import settings
 from shield.schemas import UnifiedVerdict
 
 MAX_REPLY_CHARS = 900
+MAX_FACTCHECK_CHARS = 1400  # Twilio's WhatsApp limit is 1600
+MAX_QUOTE_CHARS = 160
+MAX_CARDS = 2
+_URLISH = re.compile(r"(https?://\S+|www\.\S+|\b[\w-]+(\.[\w-]+)+/\S*)", re.IGNORECASE)
+_NUMBERISH = re.compile(r"\+?\d[\d\s-]{8,}\d")
 LANGUAGES = ("en", "hi", "te")
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _TELUGU = re.compile(r"[ఀ-౿]")
@@ -120,6 +130,68 @@ def build_reply(v: UnifiedVerdict, language: str, report_url: str | None = None,
     if report_url:
         parts.append((t["report"].format(url=report_url), False))
     return _fit(parts)
+
+
+@dataclass(frozen=True)
+class ClaimCard:
+    """One checked claim as WhatsApp shows it. `sources` are publisher names FactFlow found; `link` is the
+    public verdict page (/v/<slug>)."""
+
+    verdict: str
+    claim: str
+    sources: tuple[str, ...] = ()
+    link: str | None = None
+
+
+def quote(text: str, limit: int = MAX_QUOTE_CHARS) -> str:
+    """A claim fit to quote back: one line, no links, no phone numbers, clipped."""
+    one = _NUMBERISH.sub("[number]", _URLISH.sub("[link]", " ".join((text or "").split())))
+    one = one.replace('"', "'")
+    return one if len(one) <= limit else one[: limit - 1].rstrip() + "…"
+
+
+SAFETY_KEYS = ("injection", "scam", "impersonation", "hidden_content", "links")
+
+
+def build_factcheck_reply(cards: list[ClaimCard], v: UnifiedVerdict, language: str, limited: bool = False,
+                          consent: bool = False, notices: tuple[str, ...] = (), heard: str | None = None,
+                          tip: str | None = None) -> str:
+    t = templates(language)
+    fc = t["fc"]
+    parts: list[tuple[str, bool]] = []
+    if consent:
+        parts.append((t["consent"], True))
+    if heard:
+        parts.append((t["heard"].format(text=quote(heard)), True))
+    parts.append((fc["title"] + (f" {t['limited']}" if limited else ""), True))
+    for card in cards[:MAX_CARDS]:
+        verdict = card.verdict if card.verdict in fc["verdict"] else "UNVERIFIED"
+        parts.append(("", True))
+        parts.append((f"{fc['verdict'][verdict]}: \"{quote(card.claim)}\"", True))
+        parts.append((fc["why"][verdict], True))
+        if card.sources:
+            parts.append((fc["sources"].format(sources=", ".join(card.sources[:3])), False))
+        if card.link:
+            parts.append((fc["link"].format(url=card.link), True))
+    if len(cards) > MAX_CARDS:
+        parts.append((fc["more"].format(n=len(cards) - MAX_CARDS), False))
+    parts += [(t[key], True) for key in notices]
+    safety = [k for k in reason_keys(v) if k in SAFETY_KEYS]
+    if safety:
+        names = ", ".join(d.name for d in v.components.scam.detectors[:2])
+        parts.append(("", True))
+        parts.append((f"{t['label'].get(v.overall.label, t['label']['SUSPICIOUS'])} {fc['also']}", True))
+        parts += [(f"• {t['reasons'][k].format(names=names)}", i < 2) for i, k in enumerate(safety[:3])]
+        if v.overall.label in t["next"]:
+            parts.append((t["next"][v.overall.label], True))
+        if _scam_like(v):
+            h = helplines()
+            parts.append((t["helpline"].format(helpline=h["cyber_fraud_helpline"], portal=h["cyber_crime_portal"]), True))
+    if any(c.verdict in ("FALSE", "MISLEADING") for c in cards):
+        parts.append((fc["forward"], False))
+    if tip:
+        parts.append((tip, False))
+    return _fit(parts, MAX_FACTCHECK_CHARS)
 
 
 def simple_reply(key: str, language: str, consent: bool = False) -> str:

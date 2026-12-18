@@ -29,7 +29,7 @@ en:
     DANGEROUS: "Do not click, reply, pay or share any code. Block the sender."
   helpline: "Lost money? Call {helpline} or report at {portal}."
   report: "Full report: {url}"
-  consent: "FactFlow checks messages you send here. We keep only a coded (hashed) form of your number and the result, never your number or your message. Reply STOP to opt out."
+  consent: "FactFlow checks messages you send here. We keep only a coded (hashed) form of your number, never the number itself. Fact-check pages we link to are public and never show who asked. Reply STOP to opt out."
   stopped: "You will get no more replies from FactFlow. Send START to turn replies back on."
   started: "Replies are on again. Send a message or screenshot to check it."
   voice: "Voice notes are not supported yet. Please send the message as text or a screenshot."
@@ -42,6 +42,27 @@ en:
   not_linked: "This WhatsApp number is not linked to a FactFlow account yet. Sign in at {site}/settings, tap Link WhatsApp, and send the LINK code shown there."
   linked: "Done: this number is now linked to your FactFlow account. Send any message or screenshot to check it."
   bad_code: "That LINK code is wrong or has expired. Get a new one at {site}/settings."
+  fc:
+    title: "🔎 FactFlow fact-check"
+    verdict:
+      "TRUE": "✅ TRUE"
+      "FALSE": "❌ FALSE"
+      MISLEADING: "⚠️ MISLEADING"
+      UNVERIFIED: "❓ UNVERIFIED"
+    why:
+      "TRUE": "Trusted sources confirm this."
+      "FALSE": "Trusted sources say this is not true."
+      MISLEADING: "Partly true, but it leaves out or twists key facts."
+      UNVERIFIED: "Not enough trusted evidence either way yet. Please don't forward it until it is confirmed."
+    sources: "Checked against: {sources}"
+    link: "Full verdict and evidence: {url}"
+    forward: "Got this in a group? Forward this reply there to stop it spreading."
+    more: "+{n} more claim(s) in the full report."
+    also: "Also:"
+  help: "👋 Welcome to FactFlow on WhatsApp.\nSend any forward, news claim, screenshot or voice note and FactFlow will fact-check it against trusted sources (English, Hindi or Telugu).\nTry: \"RBI is issuing a new ₹1000 note\"\nSTOP to opt out · START to turn replies back on."
+  link_tip: "Tip: link this number at {site}/settings to keep your checks in your FactFlow dashboard."
+  no_claim: "No checkable fact found in this message. Send a news claim, a forward or a screenshot."
+  heard: "🎙️ Heard: \"{text}\""
 
 hi:
   label:
@@ -64,7 +85,7 @@ hi:
     DANGEROUS: "क्लिक, जवाब या भुगतान न करें, कोई कोड साझा न करें। भेजने वाले को ब्लॉक करें।"
   helpline: "पैसे गए? {helpline} पर कॉल करें या {portal} पर शिकायत करें।"
   report: "पूरी रिपोर्ट: {url}"
-  consent: "FactFlow यहाँ भेजे गए संदेशों की जाँच करता है। हम आपका नंबर या संदेश नहीं रखते, केवल नंबर का कोड (हैश) और नतीजा रखते हैं। बंद करने के लिए STOP भेजें।"
+  consent: "FactFlow यहाँ भेजे गए संदेशों की जाँच करता है। हम आपका नंबर नहीं रखते, केवल उसका कोड (हैश) रखते हैं। हम जिन तथ्य-जाँच पेजों का लिंक देते हैं वे सार्वजनिक हैं और उनमें पूछने वाले का नाम नहीं दिखता। बंद करने के लिए STOP भेजें।"
   stopped: "अब FactFlow से कोई जवाब नहीं आएगा। जवाब फिर से चालू करने के लिए START भेजें।"
   started: "जवाब फिर से चालू हैं। जाँच के लिए कोई संदेश या स्क्रीनशॉट भेजें।"
   voice: "वॉइस नोट अभी समर्थित नहीं हैं। कृपया संदेश टेक्स्ट या स्क्रीनशॉट के रूप में भेजें।"
@@ -77,6 +98,27 @@ hi:
   not_linked: "यह WhatsApp नंबर अभी किसी FactFlow खाते से जुड़ा नहीं है। {site}/settings पर साइन इन करें, Link WhatsApp दबाएँ, और वहाँ दिखाया गया LINK कोड भेजें।"
   linked: "हो गया: यह नंबर अब आपके FactFlow खाते से जुड़ गया है। जाँच के लिए कोई भी संदेश या स्क्रीनशॉट भेजें।"
   bad_code: "यह LINK कोड गलत है या उसकी समय-सीमा खत्म हो गई है। {site}/settings पर नया कोड लें।"
+  fc:
+    title: "🔎 FactFlow तथ्य-जाँच"
+    verdict:
+      "TRUE": "✅ सच"
+      "FALSE": "❌ झूठ"
+      MISLEADING: "⚠️ भ्रामक"
+      UNVERIFIED: "❓ पुष्टि नहीं हुई"
+    why:
+      "TRUE": "भरोसेमंद स्रोत इसकी पुष्टि करते हैं।"
+      "FALSE": "भरोसेमंद स्रोतों के अनुसार यह सच नहीं है।"
+      MISLEADING: "आंशिक रूप से सच, पर ज़रूरी तथ्य छोड़े गए हैं या तोड़-मरोड़ कर पेश किए गए हैं।"
+      UNVERIFIED: "अभी किसी भी तरफ़ पर्याप्त भरोसेमंद सबूत नहीं मिला। पुष्टि होने तक इसे आगे न भेजें।"
+    sources: "इनसे जाँचा गया: {sources}"
+    link: "पूरा फ़ैसला और सबूत: {url}"
+    forward: "किसी ग्रुप में मिला? इसे फैलने से रोकने के लिए यह जवाब वहाँ फ़ॉरवर्ड करें।"
+    more: "पूरी रिपोर्ट में {n} और दावे।"
+    also: "साथ ही:"
+  help: "👋 WhatsApp पर FactFlow में आपका स्वागत है।\nकोई भी फ़ॉरवर्ड, खबर, स्क्रीनशॉट या वॉइस नोट भेजें, FactFlow भरोसेमंद स्रोतों से उसकी जाँच करेगा (हिंदी, अंग्रेज़ी या तेलुगु)।\nआज़माएँ: \"RBI ₹1000 का नया नोट ला रहा है\"\nबंद करने के लिए STOP · फिर चालू करने के लिए START।"
+  link_tip: "सुझाव: अपनी जाँचें FactFlow डैशबोर्ड में रखने के लिए यह नंबर {site}/settings पर जोड़ें।"
+  no_claim: "इस संदेश में जाँचने लायक कोई तथ्य नहीं मिला। कोई खबर, फ़ॉरवर्ड या स्क्रीनशॉट भेजें।"
+  heard: "🎙️ सुना: \"{text}\""
 
 te:
   label:
@@ -99,7 +141,7 @@ te:
     DANGEROUS: "క్లిక్ చేయవద్దు, జవాబివ్వవద్దు, చెల్లించవద్దు, ఏ కోడ్‌నూ పంచుకోవద్దు. పంపినవారిని బ్లాక్ చేయండి."
   helpline: "డబ్బు పోయిందా? {helpline}కి కాల్ చేయండి లేదా {portal}లో ఫిర్యాదు చేయండి."
   report: "పూర్తి నివేదిక: {url}"
-  consent: "FactFlow ఇక్కడికి పంపిన సందేశాలను తనిఖీ చేస్తుంది. మీ నంబర్‌ను, సందేశాన్ని మేము ఉంచుకోము; నంబర్ కోడ్ (హాష్), ఫలితం మాత్రమే ఉంచుతాం. ఆపడానికి STOP పంపండి."
+  consent: "FactFlow ఇక్కడికి పంపిన సందేశాలను తనిఖీ చేస్తుంది. మీ నంబర్‌ను మేము ఉంచము, దాని కోడ్ (హ్యాష్) మాత్రమే ఉంచుతాము. మేము లింక్ ఇచ్చే నిజ నిర్ధారణ పేజీలు అందరికీ కనిపిస్తాయి, అడిగినవారి వివరాలు వాటిలో ఉండవు. ఆపడానికి STOP పంపండి."
   stopped: "ఇకపై FactFlow నుండి జవాబులు రావు. మళ్లీ ప్రారంభించడానికి START పంపండి."
   started: "జవాబులు మళ్లీ ప్రారంభమయ్యాయి. తనిఖీ కోసం సందేశం లేదా స్క్రీన్‌షాట్ పంపండి."
   voice: "వాయిస్ నోట్‌లకు ఇంకా మద్దతు లేదు. దయచేసి సందేశాన్ని టెక్స్ట్ లేదా స్క్రీన్‌షాట్‌గా పంపండి."
@@ -112,3 +154,24 @@ te:
   not_linked: "ఈ WhatsApp నంబర్ ఇంకా ఏ FactFlow ఖాతాకూ లింక్ కాలేదు. {site}/settings లో సైన్ ఇన్ చేసి, Link WhatsApp నొక్కి, అక్కడ చూపిన LINK కోడ్‌ను పంపండి."
   linked: "పూర్తయింది: ఈ నంబర్ ఇప్పుడు మీ FactFlow ఖాతాకు లింక్ అయింది. తనిఖీ కోసం ఏదైనా సందేశం లేదా స్క్రీన్‌షాట్ పంపండి."
   bad_code: "ఈ LINK కోడ్ తప్పు లేదా గడువు ముగిసింది. {site}/settings లో కొత్తది పొందండి."
+  fc:
+    title: "🔎 FactFlow నిజ నిర్ధారణ"
+    verdict:
+      "TRUE": "✅ నిజం"
+      "FALSE": "❌ అబద్ధం"
+      MISLEADING: "⚠️ తప్పుదారి పట్టించేది"
+      UNVERIFIED: "❓ నిర్ధారించబడలేదు"
+    why:
+      "TRUE": "విశ్వసనీయ మూలాలు దీన్ని ధృవీకరిస్తున్నాయి."
+      "FALSE": "విశ్వసనీయ మూలాల ప్రకారం ఇది నిజం కాదు."
+      MISLEADING: "కొంత నిజం, కానీ ముఖ్యమైన వాస్తవాలను వదిలేసింది లేదా వక్రీకరించింది."
+      UNVERIFIED: "ఇంకా ఏ వైపు నుంచీ తగినంత విశ్వసనీయ ఆధారాలు దొరకలేదు. నిర్ధారణ అయ్యే వరకు దీన్ని ఫార్వర్డ్ చేయకండి."
+    sources: "వీటితో సరిచూశాం: {sources}"
+    link: "పూర్తి తీర్పు, ఆధారాలు: {url}"
+    forward: "ఏదైనా గ్రూప్‌లో వచ్చిందా? వ్యాప్తిని ఆపడానికి ఈ జవాబును అక్కడ ఫార్వర్డ్ చేయండి."
+    more: "పూర్తి నివేదికలో మరో {n} వాదనలు."
+    also: "అలాగే:"
+  help: "👋 WhatsAppలో FactFlowకు స్వాగతం.\nఏదైనా ఫార్వర్డ్, వార్త, స్క్రీన్‌షాట్ లేదా వాయిస్ నోట్ పంపండి, FactFlow విశ్వసనీయ మూలాలతో దాన్ని సరిచూస్తుంది (తెలుగు, హిందీ లేదా ఇంగ్లీష్).\nప్రయత్నించండి: \"RBI కొత్త ₹1000 నోటు తెస్తోంది\"\nఆపడానికి STOP · మళ్లీ ప్రారంభించడానికి START."
+  link_tip: "సూచన: మీ తనిఖీలు FactFlow డాష్‌బోర్డ్‌లో ఉండాలంటే ఈ నంబర్‌ను {site}/settings లో లింక్ చేయండి."
+  no_claim: "ఈ సందేశంలో సరిచూడదగ్గ వాస్తవం ఏదీ కనిపించలేదు. ఏదైనా వార్త, ఫార్వర్డ్ లేదా స్క్రీన్‌షాట్ పంపండి."
+  heard: "🎙️ విన్నది: \"{text}\""

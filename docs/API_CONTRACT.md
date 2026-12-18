@@ -1365,6 +1365,15 @@ Setup: docs/WHATSAPP_SETUP.md. There are no operator routes; checks appear in `G
 
 
 
+### Poll mode, open checks and the reply (WHATSAPP_INBOUND, WHATSAPP_REQUIRE_LINK)
+
+- `WHATSAPP_INBOUND=poll`: no webhook. The server reads `GET /Accounts/{sid}/Messages.json?To=whatsapp:<number>` every `WHATSAPP_POLL_SECONDS` (4 s) and checks each new inbound message exactly as the webhook would. Needs only `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` and the salt; the webhook then answers `503`. Sandbox `join <code>` messages are skipped; messages older than `WHATSAPP_POLL_LOOKBACK_SECONDS` at start-up are not replayed; each message id is answered once (also across restarts).
+- `WHATSAPP_REQUIRE_LINK=false`: unlinked numbers are checked too (same per-number limit); their checks belong to no account. The first reply suggests linking.
+- `HELP`, `hi`, `hello`, `menu`, `नमस्ते`, `హాయ్` and similar get the welcome menu (no check).
+- Voice notes are transcribed (Groq `WHATSAPP_TRANSCRIBE_MODEL`) and the words are checked; the reply starts with what was heard.
+- When the message makes checkable claims the reply is a fact-check (at most 1,400 characters): per claim (up to 2) the verdict, a fixed one-line reason, the publishers it was checked against and the verdict page `/v/<slug>`, which is shared so it opens for anyone it is forwarded to (it never shows who asked). Scam warnings and the helpline follow when found. Without claims the earlier label reply is used.
+- `GET /api/config` → `whatsapp: { enabled, number, join_code, open_to_all }`.
+
 ### Audit events (actor `whatsapp:<first 12 hex of the salted number hash>`)
 
 

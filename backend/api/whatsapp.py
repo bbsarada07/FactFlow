@@ -25,6 +25,8 @@ _warned: set[str] = set()
 
 
 def _refuse_if_unconfigured() -> None:
+    if settings.WHATSAPP_INBOUND == "poll":  # messages are fetched by the poller; one way in, so none is answered twice
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "This server reads WhatsApp messages by polling")
     missing = whatsapp_service.missing_settings()
     if missing:
         key = ",".join(missing)

@@ -45,12 +45,17 @@ class FakeTwilio:
     def __init__(self) -> None:
         self.sent: list[dict] = []
         self.image = png()
+        self.transcribed = 0
+        self.voice_text = "Drinking hot water every 15 minutes kills the coronavirus"
         self.transport = httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if request.method == "POST" and request.url.path.endswith("/Messages.json"):
             self.sent.append(dict(parse_qsl(request.content.decode())))
             return httpx.Response(201, json={"sid": f"SM{len(self.sent):032d}"})
+        if request.method == "POST" and request.url.path.endswith("/audio/transcriptions"):
+            self.transcribed += 1
+            return httpx.Response(200, json={"text": self.voice_text})
         if request.method == "GET" and request.url.host == "api.twilio.com" and "/Media/" in request.url.path:
             return httpx.Response(302, headers={"location": "https://media.twiliocdn.com/fake/image.png"})
         if request.method == "GET" and request.url.host == "media.twiliocdn.com":
@@ -224,10 +229,19 @@ def test_a_retried_webhook_is_answered_once(wa):
     assert len(wa.twilio.sent) == 1 and len(checks(wa)) == 1
 
 
-def test_voice_notes_are_not_supported_yet(wa):
+def test_voice_notes_are_transcribed_and_checked(wa):
     post(wa, fixture("twilio_voice.json"))
     [sent] = wa.twilio.sent
-    assert templates("en")["voice"] in sent["Body"]
+    assert wa.twilio.transcribed == 1
+    assert 'Heard: "Drinking hot water every 15 minutes kills the coronavirus"' in sent["Body"]
+    assert checks(wa)[0]["input_type"] == "voice"
+
+
+def test_voice_notes_when_transcription_is_off(wa, monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_VOICE", False)
+    post(wa, fixture("twilio_voice.json"))
+    [sent] = wa.twilio.sent
+    assert templates("en")["voice"] in sent["Body"] and wa.twilio.transcribed == 0
     assert checks(wa)[0]["input_type"] == "voice"
 
 

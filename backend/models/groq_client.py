@@ -24,6 +24,9 @@ from tenacity import (
 from config import settings
 
 _client: AsyncOpenAI | None = None
+_openai: AsyncOpenAI | None = None
+_backup_off_until = 0.0
+BACKUP_OFF_SECONDS = 600
 
 # Claim-extraction instruction for screenshots (shared with the Gemma client).
 VISION_PROMPT = (
@@ -223,7 +226,82 @@ _chat_json_no_rate_wait = retry(
 )(_chat_json_once)
 
 
+# ------------------------------------------------------------------- OpenAI backup provider
+
+
+def openai_client() -> AsyncOpenAI:
+    global _openai
+    if _openai is None:
+        _openai = AsyncOpenAI(api_key=settings.OPENAI_API_KEY, base_url=settings.OPENAI_BASE_URL,
+                              timeout=settings.LLM_TIMEOUT_SECONDS, max_retries=1)
+    return _openai
+
+
+def backup_ready() -> bool:
+    return bool(settings.OPENAI_API_KEY) and time.monotonic() >= _backup_off_until
+
+
+async def call_openai(system: str, user: str, max_tokens: int) -> LLMResult:
+    """One JSON call to OPENAI_MODEL. Reasoning models get room to think on top of `max_tokens`."""
+    global _backup_off_until
+    model = settings.OPENAI_MODEL
+    params = {"model": model, "response_format": {"type": "json_object"},
+              "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    reasoning = model.startswith(("gpt-5", "o1", "o3", "o4"))
+    params["max_completion_tokens"] = max_tokens * 3 if reasoning else max_tokens
+    if reasoning and settings.OPENAI_REASONING_EFFORT:
+        params["reasoning_effort"] = settings.OPENAI_REASONING_EFFORT
+    t0 = time.perf_counter()
+    try:
+        resp = await openai_client().chat.completions.create(**params)
+    except openai.RateLimitError as exc:
+        if "insufficient_quota" in str(exc) or "credit" in str(exc).lower():
+            _backup_off_until = time.monotonic() + BACKUP_OFF_SECONDS
+            logger.warning(f"OpenAI backup has no credits; switched off for {BACKUP_OFF_SECONDS // 60} minutes")
+        raise LLMError(f"OpenAI call failed: rate limited ({type(exc).__name__})") from exc
+    except openai.APIError as exc:
+        raise LLMError(f"OpenAI call failed: {type(exc).__name__}") from exc
+    _record_usage(resp.usage)
+    data = parse_json(resp.choices[0].message.content or "")
+    ms = int((time.perf_counter() - t0) * 1000)
+    return LLMResult(data=data, model=model, ms=ms, tokens=resp.usage.total_tokens if resp.usage else 0)
+
+
+async def _or_backup(primary, system: str, user: str, max_tokens: int) -> LLMResult:
+    """Run the Groq call; if it fails for good and the OpenAI backup is on, make the same call there."""
+    try:
+        return await primary()
+    except LLMError as exc:
+        if not backup_ready():
+            raise
+        logger.info(f"Groq call failed ({type(exc).__name__}); using OpenAI {settings.OPENAI_MODEL} for this call")
+        try:
+            return await call_openai(system, user, max_tokens)
+        except LLMError:
+            raise exc from None
+
+
 async def call_nano(system: str, user: str, max_tokens: int = 1500, temperature: float = 0.2) -> LLMResult:
+    return await _or_backup(lambda: _groq_nano(system, user, max_tokens, temperature), system, user, max_tokens)
+
+
+async def call_judge(system: str, user: str, max_tokens: int = 1600, temperature: float = 0.2) -> LLMResult:
+    if settings.OPENAI_JUDGE and backup_ready():
+        try:
+            return await call_openai(system, user, max_tokens)
+        except LLMError as exc:
+            logger.info(f"OpenAI judge failed ({exc}); using Groq")
+    return await _or_backup(lambda: _groq_judge(system, user, max_tokens, temperature), system, user, max_tokens)
+
+
+async def call_ultra(system: str, user: str, max_tokens: int = 3000, temperature: float = 0.2) -> LLMResult:
+    return await _or_backup(lambda: _groq_ultra(system, user, max_tokens, temperature), system, user, max_tokens)
+
+
+# ----------------------------------------------------------------------------- Groq calls
+
+
+async def _groq_nano(system: str, user: str, max_tokens: int = 1500, temperature: float = 0.2) -> LLMResult:
     """The fast model. Groq's free tier gives each model its own tokens-per-minute budget (8,000 for
     gpt-oss-20b), and one fact-check makes several calls, so back-to-back checks run into it. A
     rate-limited call moves to the larger model, which has a separate budget, instead of waiting."""
@@ -243,19 +321,19 @@ async def call_nano(system: str, user: str, max_tokens: int = 1500, temperature:
         raise LLMError(f"Nano model call failed: {exc}") from exc
 
 
-async def call_judge(system: str, user: str, max_tokens: int = 1600, temperature: float = 0.2) -> LLMResult:
+async def _groq_judge(system: str, user: str, max_tokens: int = 1600, temperature: float = 0.2) -> LLMResult:
     """The larger model, for the judgement that decides a verdict: which evidence is relevant and what it shows.
     The fast model was too stingy there (it marked "All 14 types of Rs 10 coin valid: RBI" as unrelated to a claim
     that Rs 10 coins are being banned). It runs at low reasoning effort to stay quick, and a rate-limited call falls
     back to the fast model, which has its own per-minute budget."""
     if not settings.ULTRA_MODEL or settings.ULTRA_MODEL == settings.NANO_MODEL:
-        return await call_nano(system, user, max_tokens=max_tokens, temperature=temperature)
+        return await _groq_nano(system, user, max_tokens=max_tokens, temperature=temperature)
     try:
         return await _chat_json_no_rate_wait(settings.ULTRA_MODEL, settings.NANO_REASONING_EFFORT, system, user,
                                              max_tokens, temperature)
     except openai.RateLimitError:
         logger.info(f"{settings.ULTRA_MODEL} is rate limited; using {settings.NANO_MODEL} for this judgement")
-        return await call_nano(system, user, max_tokens=max_tokens, temperature=temperature)
+        return await _groq_nano(system, user, max_tokens=max_tokens, temperature=temperature)
     except openai.APIError as exc:
         raise LLMError(f"Judge model call failed: {exc}") from exc
 
@@ -267,7 +345,7 @@ async def _nano_waiting(system: str, user: str, max_tokens: int, temperature: fl
         raise LLMError(f"Nano model call failed: {exc}") from exc
 
 
-async def call_ultra(system: str, user: str, max_tokens: int = 3000, temperature: float = 0.2) -> LLMResult:
+async def _groq_ultra(system: str, user: str, max_tokens: int = 3000, temperature: float = 0.2) -> LLMResult:
     try:
         return await _chat_json(settings.ULTRA_MODEL, settings.ULTRA_REASONING_EFFORT, system, user, max_tokens, temperature)
     except openai.APIError as exc:

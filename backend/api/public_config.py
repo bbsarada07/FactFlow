@@ -27,5 +27,7 @@ async def public_config():
         "repeat_window_days": settings.REPEAT_WINDOW_DAYS,
         # WhatsApp checks are offered only when the server has provider credentials (docs/WHATSAPP_SETUP.md).
         "whatsapp": {"enabled": not whatsapp_service.missing_settings(),
-                     "number": settings.TWILIO_WHATSAPP_FROM if settings.WHATSAPP_PROVIDER == "twilio" else None},
+                     "number": settings.TWILIO_WHATSAPP_FROM if settings.WHATSAPP_PROVIDER == "twilio" else None,
+                     "join_code": settings.TWILIO_JOIN_CODE or None,
+                     "open_to_all": not settings.WHATSAPP_REQUIRE_LINK},
     }

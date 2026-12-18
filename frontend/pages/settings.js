@@ -514,9 +514,23 @@ export default function SettingsPage() {
             ) : (
               <>
 <p className="m-0 text-[14px] text-secondary">
-              Forward any message to the FactFlow WhatsApp number{config?.whatsapp?.number ? ` (${config.whatsapp.number})` : ""} and the verdict comes back in the chat. Link your number once so
-              the checks are yours.
+              Forward any message, screenshot or voice note to the FactFlow WhatsApp number{config?.whatsapp?.number ? ` (${config.whatsapp.number})` : ""} and the verdict comes back in the chat.
+              {config?.whatsapp?.open_to_all ? " Linking your number is optional: it keeps those checks in your history." : " Link your number once so the checks are yours."}
             </p>
+            {config?.whatsapp?.join_code && config?.whatsapp?.number ? (
+              <div className="mt-4 rounded-md border border-subtle bg-surface p-4">
+                <div className="text-[13px] text-secondary">First time? Send this message to {config.whatsapp.number} to join FactFlow&apos;s WhatsApp test line:</div>
+                <div className="mono mt-2 text-[18px] font-semibold text-primary">{config.whatsapp.join_code}</div>
+                <a
+                  href={`https://wa.me/${config.whatsapp.number.replace(/\D/g, "")}?text=${encodeURIComponent(config.whatsapp.join_code)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost mt-3 inline-flex !py-2 !text-[13px]"
+                >
+                  <MessageCircle size={14} /> Open WhatsApp
+                </a>
+              </div>
+            ) : null}
             {code ? (
               <div className="mt-4 rounded-md border border-subtle bg-surface p-4">
                 <div className="text-[13px] text-secondary">Send this message from your WhatsApp to the FactFlow number within 10 minutes:</div>

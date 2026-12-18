@@ -3,7 +3,7 @@
 Inbound: webhook signatures are checked with a constant-time compare, then the form or JSON is parsed
 into an InboundMessage. Outbound: exactly one kind of request exists, a text reply to the sender of an
 inbound message through the provider's REST API (services/whatsapp_service.py decides when). Nothing
-else is ever sent. Pure apart from httpx: credentials are passed in, no config or database imports.
+else is ever sent. Polling (WHATSAPP_INBOUND=poll) adds one read: the list of recent inbound messages. Pure apart from httpx: credentials are passed in, no config or database imports.
 
 The sender's phone number lives only in memory (InboundMessage.sender is hidden from repr); callers
 store and log a salted hash of it instead.
@@ -16,6 +16,8 @@ import hmac
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
@@ -33,6 +35,10 @@ class WhatsAppSendError(Exception):
 
 class MediaError(Exception):
     """The media could not be fetched safely (wrong host, too large, or a network error)."""
+
+
+class WhatsAppPollError(Exception):
+    """The provider's message list could not be read (network error or refusal)."""
 
 
 # ------------------------------------------------------------------------------ signatures
@@ -195,6 +201,45 @@ class TwilioWhatsAppProvider(WhatsAppProvider):
         if resp.status_code >= 400:
             raise WhatsAppSendError(f"Twilio answered {resp.status_code}")
         return SendResult((resp.json() or {}).get("sid"))
+
+    async def list_inbound(self, since: datetime, page_size: int = 20) -> list[InboundMessage]:
+        """Inbound WhatsApp messages to our number sent at or after `since`, oldest first (poll mode).
+        Media are listed from each message's Media subresource; their URLs stay on api.twilio.com."""
+        base = f"{TWILIO_API}/Accounts/{self.account_sid}"
+        auth = (self.account_sid, self.auth_token)
+        try:
+            async with httpx.AsyncClient(transport=self.transport, timeout=TIMEOUT, trust_env=False) as http:
+                resp = await http.get(f"{base}/Messages.json", auth=auth,
+                                      params={"To": f"whatsapp:{self.from_number}", "PageSize": page_size})
+                if resp.status_code >= 400:
+                    raise WhatsAppPollError(f"Twilio answered {resp.status_code}")
+                out = []
+                for m in (resp.json() or {}).get("messages") or []:
+                    if m.get("direction") != "inbound" or not m.get("sid"):
+                        continue
+                    try:
+                        sent = parsedate_to_datetime(m.get("date_created") or m.get("date_sent") or "")
+                    except (TypeError, ValueError):
+                        continue
+                    if sent < since:
+                        continue
+                    media: tuple[InboundMedia, ...] = ()
+                    if int(m.get("num_media") or 0) > 0:
+                        listed = await http.get(f"{base}/Messages/{m['sid']}/Media.json", auth=auth)
+                        if listed.status_code < 400:
+                            media = tuple(
+                                InboundMedia("https://api.twilio.com" + item["uri"].removesuffix(".json"),
+                                             str(item.get("content_type") or "").lower())
+                                for item in (listed.json() or {}).get("media_list") or []
+                                if str(item.get("uri") or "").startswith("/2010-04-01/Accounts/"))
+                    out.append((sent, InboundMessage(provider="twilio", message_id=m["sid"],
+                                                     sender=_strip_channel(m.get("from") or ""),
+                                                     text=m.get("body") or "", media=media)))
+        except httpx.HTTPError as exc:
+            raise WhatsAppPollError(f"network error: {type(exc).__name__}") from None
+        except ValueError:
+            raise WhatsAppPollError("unreadable answer") from None
+        return [msg for _, msg in sorted(out, key=lambda pair: pair[0])]
 
     async def fetch_media(self, url: str, max_bytes: int) -> bytes:
         """Twilio media URLs need the account credentials and redirect to Twilio's CDN. Only https URLs on

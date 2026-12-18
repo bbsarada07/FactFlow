@@ -26,6 +26,14 @@ class Settings(BaseSettings):
     REASONING_PROVIDER: Literal["groq"] = "groq"
     VISION_PROVIDER: Literal["gemini", "groq", "none"] = "gemini"
     GEMINI_API_KEY: str = ""
+    # OpenAI as the backup model provider: a Groq call that fails for good (rate limit, quota, outage) is retried
+    # on OPENAI_MODEL. OPENAI_JUDGE=true also makes it the first choice for the evidence judgement (Groq then backs
+    # it up). Empty OPENAI_API_KEY = off. An account without credits switches the backup off for 10 minutes at a time.
+    OPENAI_API_KEY: str = ""
+    OPENAI_BASE_URL: str = "https://api.openai.com/v1"
+    OPENAI_MODEL: str = "gpt-5.4-mini"
+    OPENAI_REASONING_EFFORT: str = "low"  # sent only to reasoning models (gpt-5*, o*); empty = model default
+    OPENAI_JUDGE: bool = False
     GEMMA_MODEL: str = "gemma-4-26b-a4b-it"  # listed by the Gemini API models endpoint, 2026-10-21
     GEMMA_MAX_IMAGE_BYTES: int = 5 * 1024 * 1024
     # Sent only to models that accept it (gpt-oss family); blank disables.
@@ -167,7 +175,7 @@ class Settings(BaseSettings):
     # The app's own URLs (FRONTEND_URL, BACKEND_URL, KEEP_ALIVE_URL, GROQ_BASE_URL) are added automatically.
     EGRESS_MODE: Literal["enforce", "log", "off"] = "enforce"
     EGRESS_ALLOWED_HOSTS: str = (
-        "api.groq.com,generativelanguage.googleapis.com,"  # models
+        "api.groq.com,generativelanguage.googleapis.com,api.openai.com,"  # models
         "accounts.google.com,oauth2.googleapis.com,openidconnect.googleapis.com,www.googleapis.com,"
         "gmail.googleapis.com,"  # Google sign-in and Gmail
         "factchecktools.googleapis.com,newsapi.org,api.gdeltproject.org,www.bing.com,news.google.com,"  # evidence
@@ -201,6 +209,18 @@ class Settings(BaseSettings):
     WHATSAPP_MAX_PER_HOUR: int = 10  # checks per sender
     WHATSAPP_MAX_TEXT_CHARS: int = 4096
     WHATSAPP_MAX_MEDIA_BYTES: int = 5 * 1024 * 1024
+    # How messages arrive. "webhook": Twilio calls /api/whatsapp/webhook (signed). "poll": the server asks
+    # Twilio's REST API for new inbound messages every WHATSAPP_POLL_SECONDS (for accounts, like the Twilio
+    # trial sandbox, where the webhook cannot be set). Both feed the same checks.
+    WHATSAPP_INBOUND: Literal["webhook", "poll"] = "webhook"
+    WHATSAPP_POLL_SECONDS: float = 4.0
+    WHATSAPP_POLL_LOOKBACK_SECONDS: int = 120  # after a restart, answer messages this recent that were never answered
+    TWILIO_JOIN_CODE: str = ""  # the sandbox join phrase shown to people (e.g. "join blue-tiger"); display only
+    # True: only numbers linked to an account are checked. False: anyone may check (rate-limited, results are
+    # owned by no account, the verdict page is shared so the link opens); linking still adds checks to a dashboard.
+    WHATSAPP_REQUIRE_LINK: bool = True
+    WHATSAPP_VOICE: bool = True  # transcribe voice notes (Groq Whisper) and check what was said
+    WHATSAPP_TRANSCRIBE_MODEL: str = "whisper-large-v3-turbo"
 
 
 @lru_cache

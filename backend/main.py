@@ -56,6 +56,14 @@ async def lifespan(app: FastAPI):
              asyncio.create_task(mail_sender.dispatch_forever())] if settings.MAIL_POLL_ENABLED else []  # undo window
     if settings.KEEP_ALIVE_URL:
         loops.append(asyncio.create_task(keep_alive()))
+    if settings.WHATSAPP_INBOUND == "poll":
+        from services import whatsapp_poller, whatsapp_service
+
+        missing = whatsapp_service.missing_settings()
+        if missing:
+            logger.warning(f"WhatsApp poll mode off: missing setting(s) {', '.join(missing)}")
+        else:
+            loops.append(asyncio.create_task(whatsapp_poller.poll_forever()))
     yield
     for loop in loops:
         loop.cancel()
@@ -123,6 +131,7 @@ async def health():
         "keys_configured": {  # true/false only; key values are never reported
             "groq": bool(settings.GROQ_API_KEY),
             "gemini": bool(settings.GEMINI_API_KEY),
+            "openai": bool(settings.OPENAI_API_KEY),
             "news_api": bool(settings.NEWS_API_KEY),
             "google_fact_check": bool(settings.GOOGLE_FACT_CHECK_API_KEY),
         },

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ChevronDown, ImageIcon, Link2, Loader2, RotateCcw, X } from "lucide-react";
+import { ArrowRight, ChevronDown, ImageIcon, Link2, Loader2, MessageCircle, RotateCcw, X } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 
 import AgentProgress, { AGENT_DEFAULTS } from "@/components/AgentProgress";
 import VerdictCard from "@/components/VerdictCard";
-import { getIncidents, getResult, getStats, startVerification, streamUrl } from "@/lib/api";
+import { getIncidents, getPublicConfig, getResult, getStats, startVerification, streamUrl } from "@/lib/api";
 import { EASE, LANGUAGES } from "@/lib/theme";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -282,6 +282,14 @@ export default function VerifyPage() {
     [text, url, showUrl, image, language, listen, fail, finish, stopAll, withhold]
   );
 
+  // WhatsApp line: shown when the server has WhatsApp checks switched on
+  const [whatsapp, setWhatsapp] = useState(null);
+  useEffect(() => {
+    getPublicConfig()
+      .then((c) => setWhatsapp(c?.whatsapp?.enabled && c.whatsapp.number ? c.whatsapp : null))
+      .catch(() => {});
+  }, []);
+
   // Deep link: /?claim=...&auto=true (used by the Incident Library)
   useEffect(() => {
     if (!router.isReady || autoRan.current) return;
@@ -448,6 +456,27 @@ export default function VerifyPage() {
             {avgSeconds ? `Average analysis time: ${Math.round(avgSeconds)} seconds` : "Six agents · live evidence"}
             <span className="hidden sm:inline"> · Ctrl+Enter to verify</span>
           </motion.p>
+          {whatsapp && (
+            <motion.a
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 1.2 }}
+              href={`https://wa.me/${whatsapp.number.replace(/\D/g, "")}${whatsapp.join_code ? `?text=${encodeURIComponent(whatsapp.join_code)}` : ""}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex flex-wrap items-center justify-center gap-2 rounded-md border border-subtle px-3 py-2 text-[13px] text-secondary hover:text-primary"
+            >
+              <MessageCircle size={14} style={{ color: "#25D366" }} />
+              <span>
+                Also on WhatsApp: send forwards, screenshots or voice notes to <span className="mono text-primary">{whatsapp.number}</span>
+                {whatsapp.join_code ? (
+                  <>
+                    {" "}(first send <span className="mono text-primary">{whatsapp.join_code}</span>)
+                  </>
+                ) : null}
+              </span>
+            </motion.a>
+          )}
         </div>
       </section>
 
