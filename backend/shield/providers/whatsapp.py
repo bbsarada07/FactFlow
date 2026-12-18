@@ -1,4 +1,4 @@
-"""WhatsApp providers (Phase 5A): Twilio (the sandbox by default) and a generic interface for the Meta Cloud API.
+"""WhatsApp providers (Phase 5A): Twilio and the Meta WhatsApp Cloud API, behind one interface.
 
 Inbound: webhook signatures are checked with a constant-time compare, then the form or JSON is parsed
 into an InboundMessage. Outbound: exactly one kind of request exists, a text reply to the sender of an
@@ -25,6 +25,8 @@ import httpx
 TWILIO_API = "https://api.twilio.com/2010-04-01"
 TWILIO_MEDIA_HOSTS = ("api.twilio.com",)
 TWILIO_MEDIA_REDIRECT_SUFFIXES = (".twilio.com", ".twiliocdn.com")  # media URLs redirect to Twilio's CDN
+META_GRAPH = "https://graph.facebook.com"
+META_MEDIA_SUFFIXES = (".fbsbx.com", ".whatsapp.net", ".fbcdn.net")  # where GET /{media-id} points
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 DEFAULT_PORTS = {"https": 443, "http": 80}
 
@@ -130,7 +132,7 @@ def parse_twilio(params: Mapping[str, str | Sequence[str]]) -> InboundMessage:
 
 def parse_meta(payload: dict) -> list[InboundMessage]:
     """Meta Cloud API webhook JSON (entry[].changes[].value.messages[]). Media arrive as ids, not URLs;
-    `url` holds the media id for a future Meta media download (not implemented)."""
+    `url` holds the media id; MetaCloudProvider.fetch_media resolves and downloads it."""
     out = []
     for entry in payload.get("entry") or []:
         for change in entry.get("changes") or []:
@@ -181,6 +183,15 @@ async def _read_limited(resp: httpx.Response, max_bytes: int) -> bytes:
     return bytes(data)
 
 
+def _twilio_error(resp: httpx.Response) -> str:
+    """Twilio's error code and message for the logs (e.g. 21654 on trial accounts that only allow templates)."""
+    try:
+        body = resp.json() or {}
+    except ValueError:
+        return ""
+    return f" (code {body.get('code')}: {str(body.get('message') or '')[:120]})" if body.get("code") else ""
+
+
 class TwilioWhatsAppProvider(WhatsAppProvider):
     name = "twilio"
 
@@ -199,7 +210,7 @@ class TwilioWhatsAppProvider(WhatsAppProvider):
         except httpx.HTTPError as exc:
             raise WhatsAppSendError(f"network error: {type(exc).__name__}") from None
         if resp.status_code >= 400:
-            raise WhatsAppSendError(f"Twilio answered {resp.status_code}")
+            raise WhatsAppSendError(f"Twilio answered {resp.status_code}{_twilio_error(resp)}")
         return SendResult((resp.json() or {}).get("sid"))
 
     async def list_inbound(self, since: datetime, page_size: int = 20) -> list[InboundMessage]:
@@ -268,13 +279,81 @@ class TwilioWhatsAppProvider(WhatsAppProvider):
 
 
 class MetaCloudProvider(WhatsAppProvider):
-    """The Meta Cloud API behind the same interface. Signature checks and parsing work (above); sending and
-    media download are not implemented yet, so replies for Meta are recorded as DRY RUN."""
+    """The Meta WhatsApp Cloud API: replies go to POST /{phone-number-id}/messages; inbound media arrive as ids,
+    resolved with GET /{media-id} to a short-lived URL on Meta's CDN and downloaded with the same token."""
 
     name = "meta"
 
+    def __init__(self, access_token: str, phone_number_id: str, graph_version: str = "v23.0",
+                 transport: httpx.AsyncBaseTransport | None = None) -> None:
+        self.access_token, self.phone_number_id = access_token, phone_number_id
+        self.base = f"{META_GRAPH}/{graph_version.strip('/')}"
+        self.transport = transport
+
+    def _auth(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.access_token}"}
+
     async def send_text(self, to: str, body: str) -> SendResult:
-        raise NotImplementedError("Meta Cloud API sending is not implemented yet")
+        digits = "".join(ch for ch in _strip_channel(to) if ch.isdigit())
+        payload = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": digits, "type": "text",
+                   "text": {"preview_url": True, "body": body}}
+        try:
+            async with httpx.AsyncClient(transport=self.transport, timeout=TIMEOUT, trust_env=False) as http:
+                resp = await http.post(f"{self.base}/{self.phone_number_id}/messages", json=payload, headers=self._auth())
+        except httpx.HTTPError as exc:
+            raise WhatsAppSendError(f"network error: {type(exc).__name__}") from None
+        if resp.status_code >= 400:
+            raise WhatsAppSendError(f"Meta answered {resp.status_code}{_meta_error(resp)}")
+        try:
+            sent = (resp.json() or {}).get("messages") or [{}]
+        except ValueError:
+            sent = [{}]
+        return SendResult(sent[0].get("id"))
 
     async def fetch_media(self, url: str, max_bytes: int) -> bytes:
-        raise NotImplementedError("Meta Cloud API media download is not implemented yet")
+        """`url` is the media id from the webhook. Only a numeric id is looked up, and only an https URL on
+        Meta's CDN hosts is downloaded; redirects are not followed (no SSRF)."""
+        media_id = url.strip()
+        if not media_id.isdigit():
+            raise MediaError("not a Meta media id")
+        try:
+            async with httpx.AsyncClient(transport=self.transport, timeout=TIMEOUT, trust_env=False) as http:
+                info = await http.get(f"{self.base}/{media_id}", headers=self._auth())
+                if info.status_code >= 400:
+                    raise MediaError(f"Meta answered {info.status_code}{_meta_error(info)}")
+                meta = info.json() or {}
+                size = meta.get("file_size")
+                if isinstance(size, int) and size > max_bytes:
+                    raise MediaError("media is larger than the limit")
+                parts = urlsplit(str(meta.get("url") or ""))
+                if parts.scheme != "https" or not (parts.hostname or "").endswith(META_MEDIA_SUFFIXES):
+                    raise MediaError("media URL is not on Meta's CDN")
+                async with http.stream("GET", urlunsplit(parts), headers=self._auth()) as resp:
+                    if resp.status_code >= 400:
+                        raise MediaError(f"Meta CDN answered {resp.status_code}")
+                    return await _read_limited(resp, max_bytes)
+        except httpx.HTTPError as exc:
+            raise MediaError(f"network error: {type(exc).__name__}") from None
+        except ValueError:
+            raise MediaError("unreadable answer") from None
+
+
+def _meta_error(resp: httpx.Response) -> str:
+    """Meta's error code and short message for the logs (never the request, the token or the recipient)."""
+    try:
+        err = (resp.json() or {}).get("error") or {}
+    except ValueError:
+        return ""
+    code = err.get("code")
+    msg = str(err.get("message") or "")[:120]
+    return f" (code {code}: {msg})" if code else ""
+
+
+def meta_verify_challenge(verify_token: str, mode: str | None, token: str | None, challenge: str | None) -> str | None:
+    """Meta's webhook handshake: GET ?hub.mode=subscribe&hub.verify_token=...&hub.challenge=... must echo the
+    challenge when the token matches (constant-time). None means refuse."""
+    if mode != "subscribe" or not verify_token or not token or challenge is None:
+        return None
+    if not hmac.compare_digest(verify_token.encode(), token.encode()):
+        return None
+    return challenge if challenge.isdigit() and len(challenge) <= 64 else None

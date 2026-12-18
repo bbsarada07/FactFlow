@@ -77,11 +77,25 @@ In the sandbox settings, set **When a message comes in** to `https://abc.example
   and cybercrime.gov.in against the official source and fill in `verified_by` and `verified_on`.
 - Leave the sandbox for an approved WhatsApp sender, and review Twilio's and WhatsApp's messaging policies.
 
-## Meta Cloud API (not complete)
+## Meta WhatsApp Cloud API
 
-`WHATSAPP_PROVIDER=meta` with `META_APP_SECRET` makes the webhook check Meta's `X-Hub-Signature-256` and read
-Meta's message JSON. Sending replies, downloading media and the `GET` verification handshake are **not
-implemented**, so replies are recorded as DRY RUN. Use Twilio for now.
+Use this when Twilio is a trial account: Twilio trials refuse free-text replies (error 21654 "ContentSid
+Required"), while Meta's free test number allows them for 24 hours after a person writes, to up to 5 numbers.
+
+1. developers.facebook.com > My Apps > Create app > Other > Business > add the **WhatsApp** product.
+2. WhatsApp > API Setup: note the **Phone number ID** and the test number (From). Under "To", add and verify each
+   phone that will test (at most 5 in test mode).
+3. A token that does not expire: business.facebook.com > Business settings > Users > System users > Add (Admin) >
+   Assign assets: the app (full control) and the WhatsApp account > Generate token for the app with
+   `whatsapp_business_messaging` and `whatsapp_business_management`. (The API Setup token lasts 24 hours.)
+4. App settings > Basic: copy the **App secret**.
+5. Set on the backend: `WHATSAPP_PROVIDER=meta`, `META_ACCESS_TOKEN`, `META_PHONE_NUMBER_ID`, `META_APP_SECRET`,
+   `META_VERIFY_TOKEN` (any long random string), `META_DISPLAY_NUMBER` (the test number, shown on the site) and
+   `WHATSAPP_HASH_SALT`. `WHATSAPP_INBOUND` does not matter: Meta always calls the webhook.
+6. WhatsApp > Configuration > Webhook > Edit: Callback URL `https://<backend>/api/whatsapp/webhook`, Verify token =
+   `META_VERIFY_TOKEN` > Verify and save. Then Webhook fields > **messages** > Subscribe.
+7. From a verified phone, send "hi" to the test number. Replies are sent by `POST /{phone-number-id}/messages`;
+   voice notes and images are fetched by media id from Meta's CDN with the same token.
 
 ## Troubleshooting
 

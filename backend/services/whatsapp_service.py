@@ -58,7 +58,9 @@ def missing_settings() -> list[str]:
     if settings.WHATSAPP_INBOUND == "poll" and settings.WHATSAPP_PROVIDER == "twilio":
         need = ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_WHATSAPP_FROM")
     else:
-        need = {"twilio": ("TWILIO_AUTH_TOKEN", "PUBLIC_BASE_URL"), "meta": ("META_APP_SECRET",)}[settings.WHATSAPP_PROVIDER]
+        need = {"twilio": ("TWILIO_AUTH_TOKEN", "PUBLIC_BASE_URL"),
+                "meta": ("META_APP_SECRET", "META_ACCESS_TOKEN", "META_PHONE_NUMBER_ID", "META_VERIFY_TOKEN"),
+                }[settings.WHATSAPP_PROVIDER]
     missing = [name for name in need if not getattr(settings, name)]
     if len(settings.WHATSAPP_HASH_SALT or "") < MIN_SALT_CHARS:
         missing.append("WHATSAPP_HASH_SALT")
@@ -68,7 +70,7 @@ def missing_settings() -> list[str]:
 def reply_provider() -> WhatsAppProvider | None:
     """The provider that may send replies, or None when its credentials are missing (replies become DRY RUN)."""
     if settings.WHATSAPP_PROVIDER == "meta":
-        return None  # MetaCloudProvider cannot send yet
+        return _meta() if settings.META_ACCESS_TOKEN and settings.META_PHONE_NUMBER_ID else None
     if settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN and settings.TWILIO_WHATSAPP_FROM:
         return TwilioWhatsAppProvider(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN,
                                       settings.TWILIO_WHATSAPP_FROM, transport=HTTP_TRANSPORT)
@@ -79,7 +81,12 @@ def media_provider(provider: str) -> WhatsAppProvider:
     if provider == "twilio":
         return TwilioWhatsAppProvider(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN,
                                       settings.TWILIO_WHATSAPP_FROM, transport=HTTP_TRANSPORT)
-    return MetaCloudProvider()
+    return _meta()
+
+
+def _meta() -> MetaCloudProvider:
+    return MetaCloudProvider(settings.META_ACCESS_TOKEN, settings.META_PHONE_NUMBER_ID, settings.META_GRAPH_VERSION,
+                             transport=HTTP_TRANSPORT)
 
 
 def ocr_languages() -> set[str]:

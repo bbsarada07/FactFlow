@@ -179,7 +179,7 @@ class Settings(BaseSettings):
         "accounts.google.com,oauth2.googleapis.com,openidconnect.googleapis.com,www.googleapis.com,"
         "gmail.googleapis.com,"  # Google sign-in and Gmail
         "factchecktools.googleapis.com,newsapi.org,api.gdeltproject.org,www.bing.com,news.google.com,"  # evidence
-        "api.twilio.com,.twilio.com,.twiliocdn.com,graph.facebook.com"  # WhatsApp replies and media (Twilio CDN)
+        "api.twilio.com,.twilio.com,.twiliocdn.com,graph.facebook.com,.fbsbx.com,.whatsapp.net,.fbcdn.net"  # WhatsApp replies and media (Twilio and Meta CDNs)
     )
     # DuckDuckGo search runs through a library with its own HTTP stack that the egress guard cannot see, and its
     # engines refuse cloud servers anyway; it is off unless switched on here.
@@ -203,7 +203,13 @@ class Settings(BaseSettings):
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""  # also the key that signs Twilio's webhook requests
     TWILIO_WHATSAPP_FROM: str = ""  # e.g. +14155238886 (the Twilio sandbox number)
-    META_APP_SECRET: str = ""  # only for WHATSAPP_PROVIDER=meta (X-Hub-Signature-256)
+    # Meta WhatsApp Cloud API (WHATSAPP_PROVIDER=meta, always webhook): Meta calls /api/whatsapp/webhook.
+    META_APP_SECRET: str = ""  # App settings > Basic > App secret; signs webhooks (X-Hub-Signature-256)
+    META_ACCESS_TOKEN: str = ""  # a System User token with whatsapp_business_messaging (the API Setup one lasts 24 h)
+    META_PHONE_NUMBER_ID: str = ""  # WhatsApp > API Setup > Phone number ID (not the phone number)
+    META_VERIFY_TOKEN: str = ""  # any secret string; typed into Meta's webhook settings for the handshake
+    META_DISPLAY_NUMBER: str = ""  # the number people message, shown on the site, e.g. +1 555 123 4567
+    META_GRAPH_VERSION: str = "v23.0"
     PUBLIC_BASE_URL: str = ""  # the public https origin the provider calls, e.g. https://abc.example
     WHATSAPP_HASH_SALT: str = ""  # salts the SHA-256 of sender numbers; at least 16 characters
     WHATSAPP_MAX_PER_HOUR: int = 10  # checks per sender

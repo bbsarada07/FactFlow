@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
              asyncio.create_task(mail_sender.dispatch_forever())] if settings.MAIL_POLL_ENABLED else []  # undo window
     if settings.KEEP_ALIVE_URL:
         loops.append(asyncio.create_task(keep_alive()))
-    if settings.WHATSAPP_INBOUND == "poll":
+    if settings.WHATSAPP_INBOUND == "poll" and settings.WHATSAPP_PROVIDER == "twilio":  # Meta always calls the webhook
         from services import whatsapp_poller, whatsapp_service
 
         missing = whatsapp_service.missing_settings()

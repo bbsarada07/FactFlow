@@ -44,6 +44,8 @@ class FakeTwilio:
 
     def __init__(self) -> None:
         self.sent: list[dict] = []
+        self.meta_sent: list[dict] = []
+        self.meta_auth: set[str] = set()
         self.image = png()
         self.transcribed = 0
         self.voice_text = "Drinking hot water every 15 minutes kills the coronavirus"
@@ -60,6 +62,17 @@ class FakeTwilio:
             return httpx.Response(302, headers={"location": "https://media.twiliocdn.com/fake/image.png"})
         if request.method == "GET" and request.url.host == "media.twiliocdn.com":
             return httpx.Response(200, content=self.image, headers={"content-type": "image/png"})
+        if request.url.host == "graph.facebook.com":  # the Meta Cloud API
+            self.meta_auth.add(request.headers.get("authorization", ""))
+            if request.method == "POST" and request.url.path.endswith("/messages"):
+                self.meta_sent.append(json.loads(request.content))
+                return httpx.Response(200, json={"messages": [{"id": f"wamid.SENT{len(self.meta_sent)}"}]})
+            if request.method == "GET" and request.url.path.endswith("/5550001"):
+                return httpx.Response(200, json={"url": "https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=1",
+                                                 "mime_type": "audio/ogg", "file_size": 1000, "id": "5550001"})
+        if request.method == "GET" and request.url.host == "lookaside.fbsbx.com":
+            self.meta_auth.add(request.headers.get("authorization", ""))
+            return httpx.Response(200, content=b"OggS fake voice", headers={"content-type": "audio/ogg"})
         return httpx.Response(404)
 
 
@@ -376,19 +389,80 @@ def test_whatsapp_checks_show_in_the_inbox_filter(wa):
 # ------------------------------------------------------------------------------ Meta Cloud API
 
 
-def test_meta_webhook_checks_x_hub_signature_and_replies_as_dry_run(wa, monkeypatch):
-    monkeypatch.setattr(settings, "WHATSAPP_PROVIDER", "meta")
-    monkeypatch.setattr(settings, "META_APP_SECRET", "meta-app-secret-for-tests")
+META_SECRET = "meta-app-secret-for-tests"
+
+
+@pytest.fixture
+def meta(wa, monkeypatch):
+    for name, value in {"WHATSAPP_PROVIDER": "meta", "META_APP_SECRET": META_SECRET,
+                        "META_ACCESS_TOKEN": "meta-token-for-tests", "META_PHONE_NUMBER_ID": "1234567890",
+                        "META_VERIFY_TOKEN": "verify-me-for-tests", "META_DISPLAY_NUMBER": "+1 555 000 0000",
+                        "WHATSAPP_INBOUND": "webhook"}.items():
+        monkeypatch.setattr(settings, name, value)
+    return wa
+
+
+def post_meta(env, body: bytes, secret: str = META_SECRET):
+    sig = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    return env.client.post("/api/whatsapp/webhook", content=body,
+                           headers={"X-Hub-Signature-256": sig, "Content-Type": "application/json"})
+
+
+def test_meta_webhook_checks_x_hub_signature_and_replies_through_the_cloud_api(meta):
     body = (FIXTURES / "meta_text.json").read_bytes()
-    good = "sha256=" + hmac.new(b"meta-app-secret-for-tests", body, hashlib.sha256).hexdigest()
-    bad = wa.client.post("/api/whatsapp/webhook", content=body + b" ", headers={"X-Hub-Signature-256": good,
-                                                                                "Content-Type": "application/json"})
-    assert bad.status_code == 403
-    ok = wa.client.post("/api/whatsapp/webhook", content=body, headers={"X-Hub-Signature-256": good,
-                                                                        "Content-Type": "application/json"})
+    assert post_meta(meta, body, secret="wrong-secret").status_code == 403
+    ok = post_meta(meta, body)
     assert ok.status_code == 200 and ok.json() == {"received": 1}
-    assert wa.twilio.sent == []
-    assert audit_events(wa, "whatsapp_reply")[0]["delivery"] == "dry_run"
+    assert meta.twilio.sent == []
+    [sent] = meta.twilio.meta_sent
+    assert sent["to"] == "919999900002" and sent["type"] == "text" and sent["messaging_product"] == "whatsapp"
+    assert sent["text"]["body"]
+    assert meta.twilio.meta_auth == {"Bearer meta-token-for-tests"}
+    assert audit_events(meta, "whatsapp_reply")[0]["delivery"] == "sent"
+
+
+def test_meta_webhook_handshake_echoes_the_challenge_only_for_the_verify_token(meta):
+    q = {"hub.mode": "subscribe", "hub.challenge": "1158201444"}
+    ok = meta.client.get("/api/whatsapp/webhook", params={**q, "hub.verify_token": "verify-me-for-tests"})
+    assert ok.status_code == 200 and ok.text == "1158201444"
+    assert meta.client.get("/api/whatsapp/webhook", params={**q, "hub.verify_token": "nope"}).status_code == 403
+    assert meta.client.get("/api/whatsapp/webhook", params=q).status_code == 403
+
+
+def test_meta_works_even_if_poll_mode_was_left_on(meta, monkeypatch):
+    monkeypatch.setattr(settings, "WHATSAPP_INBOUND", "poll")  # poll is Twilio-only; Meta always uses the webhook
+    assert post_meta(meta, (FIXTURES / "meta_text.json").read_bytes()).status_code == 200
+    assert len(meta.twilio.meta_sent) == 1
+
+
+def test_meta_voice_note_is_downloaded_from_metas_cdn_and_checked(meta):
+    payload = fixture("meta_text.json")
+    m = payload["entry"][0]["changes"][0]["value"]["messages"][0]
+    m.pop("text")
+    m.update({"id": "wamid.TEST0000000000000000000000000002", "type": "audio",
+              "audio": {"id": "5550001", "mime_type": "audio/ogg; codecs=opus", "voice": True}})
+    assert post_meta(meta, json.dumps(payload).encode()).status_code == 200
+    assert meta.twilio.transcribed == 1
+    assert len(meta.twilio.meta_sent) == 1
+
+
+def test_meta_media_refuses_non_ids_and_foreign_cdn_urls():
+    import asyncio
+
+    from shield.providers.whatsapp import MediaError, MetaCloudProvider
+
+    def handler(request):
+        return httpx.Response(200, json={"url": "https://evil.example/x", "file_size": 10})
+
+    p = MetaCloudProvider("t", "1", transport=httpx.MockTransport(handler))
+    for bad in ("https://evil.example/x", "../me", "123"):
+        with pytest.raises(MediaError):
+            asyncio.run(p.fetch_media(bad, 1000))
+
+
+def test_public_config_shows_the_meta_number_without_a_join_code(meta):
+    wa_cfg = meta.client.get("/api/config").json()["whatsapp"]
+    assert wa_cfg["enabled"] and wa_cfg["number"] == "+1 555 000 0000" and wa_cfg["join_code"] is None
 
 
 # ------------------------------------------------------------------------------ send paths
