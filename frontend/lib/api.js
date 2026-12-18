@@ -106,3 +106,25 @@ export const setGlobalPause = (paused, reason = "") =>
   api("/api/admin/agents", { method: "PUT", body: JSON.stringify({ paused, reason }) }).then((r) => r.data);
 export const shareVerdict = (requestId) => api(`/api/result/${requestId}/share`, { method: "POST" }).then((r) => r.data);
 export const unshareVerdict = (requestId) => api(`/api/result/${requestId}/share`, { method: "DELETE" }).then((r) => r.data);
+
+// Tasks and calendar events the owner approved (R2)
+export const listItems = () => api("/api/items").then((r) => r.data);
+export const setItemStatus = (id, status) =>
+  api(`/api/items/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status }) }).then((r) => r.data);
+export const deleteItem = (id) => api(`/api/items/${encodeURIComponent(id)}`, { method: "DELETE" }).then((r) => r.data);
+
+// Owner review sets: rate drafts (R2) and digest summaries (R3)
+export const getReviewSet = (set) => api(`/api/review/${encodeURIComponent(set)}`).then((r) => r.data);
+export const rateReviewItem = (set, itemId, rating, note = "") =>
+  api(`/api/review/${encodeURIComponent(set)}/${encodeURIComponent(itemId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ rating, note }),
+  }).then((r) => r.data);
+
+// The fact-checked digest of unread email (R3)
+export const getDigest = (hours = 24) => api(`/api/agent/digest?hours=${hours}`).then((r) => r.data);
+export const makeReviewSetFromMyMail = (set, reviewers, hours = 168) =>
+  api(set === "r2_drafts" ? "/api/review/r2_drafts/from-my-mail" : "/api/review/r3_summaries/from-my-digest", {
+    method: "POST",
+    body: JSON.stringify({ reviewers, hours }),
+  }).then((r) => r.data);

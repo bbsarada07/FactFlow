@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { useT } from "@/lib/i18n";
 import { useConfig } from "@/lib/useConfig";
 
 /** Site footer stating the models and evidence sources actually in use (from /api/config). */
 export default function Footer() {
   const config = useConfig();
+  const t = useT();
 
   return (
     <footer className="border-t border-subtle px-4 py-8">
@@ -31,19 +33,19 @@ export default function Footer() {
         </p>
         <nav className="flex flex-wrap gap-x-4 gap-y-1">
           <Link href="/registry" className="hover:text-primary">
-            My verdicts
+            {t("footer.verdicts")}
           </Link>
           <Link href="/about" className="hover:text-primary">
-            How it works
+            {t("footer.how")}
           </Link>
           <Link href="/accuracy" className="hover:text-primary">
-            Accuracy
+            {t("footer.accuracy")}
           </Link>
           <Link href="/privacy" className="hover:text-primary">
-            Privacy
+            {t("footer.privacy")}
           </Link>
           <Link href="/terms" className="hover:text-primary">
-            Terms
+            {t("footer.terms")}
           </Link>
         </nav>
       </div>

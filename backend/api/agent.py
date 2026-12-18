@@ -3,7 +3,7 @@
 import base64
 import binascii
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
 
@@ -42,6 +42,14 @@ async def put_agent_settings(body: AgentSettingsRequest, user: CurrentUser = Dep
         return await runtime_settings.set_agent_settings(user.id, user.actor, body.autonomy, body.digest_enabled)
     except ValueError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+
+
+@router.get("/digest")
+async def get_digest(hours: int = Query(default=24, ge=1, le=168), user: CurrentUser = Depends(auth.current_user)):
+    """The fact-checked digest: unread emails (Gmail) with summary, phishing score, checked claims and links."""
+    from services import digest
+
+    return await digest.for_user(user.id, hours)
 
 
 @router.get("/status")

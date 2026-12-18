@@ -195,6 +195,21 @@ def starts_at(when: str | None, reference: datetime | None = None) -> datetime |
     return when_dt.replace(tzinfo=IST) if when_dt.tzinfo is None else when_dt
 
 
+def _proposed_items(step: Step, v: UnifiedVerdict) -> list[dict] | None:
+    """What approving an owner-item proposal would add, shown on the approval card. Plain text from the reader."""
+    if step.task not in rules.OWNER_ITEM_TASKS:
+        return None
+    notes = v.reader_notes
+    if step.task == "propose_task":
+        return [{"kind": "task", "title": strip_invisible(i.task)[:200], "when": strip_invisible(i.due or "")[:120]}
+                for i in (notes.action_items if notes else [])[:10]]
+    if notes and notes.meeting:
+        m = notes.meeting
+        return [{"kind": "event", "title": strip_invisible(m.title or (v.message.subject if v.message else "") or "Meeting")[:200],
+                 "when": strip_invisible(m.when or "")[:120], "where": strip_invisible(m.where or "")[:200]}]
+    return []
+
+
 async def _add_owner_items(s, task: MailTask, step: Step, v: UnifiedVerdict, approved_by: str | None) -> list[dict]:
     """The owner approved it: add this email's action items (propose_task) or its meeting (propose_calendar_event)
     to their FactFlow tasks and calendar. Text comes from the quarantined reader and is stored as plain data."""
@@ -328,7 +343,8 @@ async def _gate(s, task: MailTask, steps: list[Step], v: UnifiedVerdict) -> None
                           "attempted_actions": [a.model_dump() for a in v.components.injection.attempted_actions],
                           "subject": (v.message.subject if v.message else "")[:200],
                           "draft": (step.result.get("draft") or "")[:4000] if step.task in rules.SEND_TASKS else None,
-                          "filename": step.result.get("filename"), "why_not_automatic": step.result.get("why_not", [])})
+                          "filename": step.result.get("filename"), "why_not_automatic": step.result.get("why_not", []),
+                          "proposed_items": _proposed_items(step, v)})
             step.status, step.approval_id = "awaiting_approval", approval.id
     _put_steps(task, steps)
     await _settle(s, task, steps)
@@ -741,15 +757,22 @@ async def maybe_send_digest(user_id: str) -> bool:
         return False
     if now - last < timedelta(hours=settings.DIGEST_HOURS):
         return False
+    from services import digest
+
     c = await digest_counts(user_id, last)
     await runtime_settings.mark_digest(user_id, now)
     if not (c["checked"] or c["needs_you"] or c["sent"]):
         return False
     me = await gmail_account.address(user_id)
-    body = (f"Your FactFlow agent since yesterday:\n\n"
-            f"- {c['checked']} emails checked\n- {c['sent']} replies sent for you\n"
-            f"- {c['quarantined']} dangerous emails quarantined\n- {c['blocked']} risky actions blocked\n"
-            f"- {c['needs_you']} waiting for you\n\nOpen FactFlow to review: {settings.FRONTEND_URL.rstrip('/')}/shield/approvals")
+    unread = None
+    with contextlib.suppress(Exception):  # unfiltered (and labelled so) when Gmail cannot say what is unread
+        provider = await gmail_account.provider(user_id)
+        unread = await provider.unread_ids(last) if provider is not None else None
+    d = await digest.build(user_id, last, unread)
+    body = (digest.as_text(d) + "\n\n"
+            f"Your agent since yesterday: {c['checked']} emails checked, {c['sent']} replies sent for you, "
+            f"{c['quarantined']} quarantined, {c['blocked']} risky actions blocked, {c['needs_you']} waiting for you.\n"
+            f"Review: {settings.FRONTEND_URL.rstrip('/')}/shield/approvals")
     await mail_sender.enqueue(user_id, to=me, subject="Your FactFlow daily digest", body=body, origin="digest",
                               delay_seconds=0)
     return True

@@ -273,6 +273,19 @@ Labels: REAL AND TESTED · TESTED WITH FIXTURES OR STAND-IN MODELS ONLY · NOT L
 
 Tested on Windows 11 with Python 3.11 and Node 24. PostgreSQL is optional: without it the backend uses a local SQLite file.
 
+**One command** (installs both halves, creates `backend/.env` and `frontend/.env.local` with fresh local secrets if they
+do not exist, never overwrites them):
+
+```powershell
+.\setup.ps1          # Windows; add -Test to run every test suite, -Run to start backend and frontend
+./setup.sh           # Linux/macOS; add "test" or "run"
+```
+
+Then add your own API keys to `backend/.env` (at least `GROQ_API_KEY`; `GEMINI_API_KEY` for screenshots and the
+backup model). Architecture on one page: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Step by step instead:
+
 **Backend** (PowerShell):
 
 ```powershell
@@ -302,8 +315,10 @@ npm run dev                                  # http://localhost:3000
 cd FactFlow\backend
 venv\Scripts\python -m pytest -q
 cd ..\frontend
-npm run lint; npm test; npm run build
+npm run lint; npm test; npm run check:strings; npm run build
 ```
+
+Coverage (backend, app code only): `venv\Scripts\python -m pytest --cov=. --cov-config=.coveragerc`.
 
 To run the database tests on PostgreSQL too, set `FACTFLOW_TEST_DATABASE_URL` to a **disposable** database (its tables are dropped).
 
@@ -325,6 +340,8 @@ Generate a Fernet key: `py -3.11 -c "from cryptography.fernet import Fernet; pri
 | `GROQ_BASE_URL` | OpenAI-compatible endpoint; default Groq |
 | `NANO_MODEL`, `ULTRA_MODEL`, `VISION_MODEL` | Model ids (defaults `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, a vision model) |
 | `GEMINI_API_KEY`, `VISION_PROVIDER`, `TESSERACT_CMD` | Gemma 4 screenshot reading; `gemini`, `groq` or `none`; path to `tesseract.exe` |
+| `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_JUDGE` | Optional backup model when a Groq call fails for good (D100) |
+| `GEMINI_TEXT_BACKUP`, `GEMINI_TEXT_MODEL` | Optional second backup on Gemini with `GEMINI_API_KEY`; off by default (D101) |
 | `NEWS_API_KEY`, `GOOGLE_FACT_CHECK_API_KEY` | Optional evidence sources (Bing News, Google News and GDELT need no key) |
 | `TIER_1_DOMAINS`, `TIER_2_DOMAINS`, `TIER_4_DOMAINS` | Source credibility allow-lists (defaults in `config.py`) |
 

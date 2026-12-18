@@ -35,7 +35,9 @@ def test_only_read_send_and_label_scopes_exist_in_the_code():
         text = path.read_text(encoding="utf-8", errors="ignore")
         for scope in re.findall(r"https://www\.googleapis\.com/auth/gmail[\w.\-/]*", text):
             scopes.setdefault(scope, []).append(str(path.relative_to(REPO)))
-        if "https://mail.google.com/" in text:
+        # The full-access scope is exactly "https://mail.google.com/"; links to the Gmail web app (".../mail/u/0/...",
+        # used by the digest's "Open in Gmail") are not scopes.
+        if re.search(r"https://mail\.google\.com/(?!mail/)", text):
             full_access.append(str(path.relative_to(REPO)))
     assert set(scopes) <= ALLOWED, scopes
     assert full_access == []
@@ -71,7 +73,8 @@ def test_providers_cannot_delete_trash_insert_or_draft():
         methods = _public_methods(cls)
         assert not [m for m in methods if FORBIDDEN_METHOD.search(m)], (cls.__name__, methods)
         assert isinstance(cls.__new__(cls), base.MailProvider)
-    writes = _public_methods(gmail.GmailApiProvider) - {"list_new", "fetch_raw", "profile", "list_sent"}
+    reads = {"list_new", "fetch_raw", "profile", "list_sent", "unread_ids"}  # unread_ids: GET messages, UNREAD label
+    writes = _public_methods(gmail.GmailApiProvider) - reads
     assert writes == {"send", "modify_labels", "label_id"}
     assert _public_methods(eml.EmlProvider) - {"list_new", "fetch_raw"} == {"add"}  # demo inbox: local only
 

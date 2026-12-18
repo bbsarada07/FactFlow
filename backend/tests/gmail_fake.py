@@ -35,6 +35,7 @@ class FakeGoogle:
         self.broad_scope = False
         self.revoked: list[str] = []
         self.delivered: dict[str, bytes] = {}
+        self.read_ids: set[str] = set()  # messages the user has opened in Gmail (no UNREAD label)
         self.code = "fixture-auth-code"
         self.read_only_grant = False  # the user unticked "send" and "labels" on the consent screen
         self.granted_scope = ""
@@ -125,6 +126,8 @@ class FakeGoogle:
             m = re.fullmatch(r"after:(\d+)", params.get("q", ""))
             if m:
                 items = [x for x in items if x["internalDate"] // 1000 > int(m.group(1))]
+            if "UNREAD" in request.url.params.get_list("labelIds"):
+                items = [x for x in items if x["id"] not in self.read_ids]
             items = items[: int(params.get("maxResults", 100))]
             return httpx.Response(200, json={"messages": [{"id": x["id"], "threadId": x["threadId"]} for x in items],
                                              "resultSizeEstimate": len(items)})

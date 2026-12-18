@@ -1,19 +1,24 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { Mail, CheckSquare, BarChart3, PenLine, ShieldCheck, Settings, Sparkles } from "lucide-react";
+import { Mail, CheckSquare, BarChart3, PenLine, ShieldCheck, Settings, Sparkles, ListTodo, Newspaper, ClipboardCheck } from "lucide-react";
 import MockBanner from "@/components/shield/MockBanner";
 import { USE_MOCKS } from "@/lib/shieldApi";
+import { useT } from "@/lib/i18n";
 
 const NAV_ITEMS = [
-  { href: "/shield", label: "Inbox", icon: Mail },
-  { href: "/shield/approvals", label: "Needs you", icon: CheckSquare },
-  { href: "/compose", label: "Write", icon: PenLine },
-  { href: "/shield/advanced/benchmark", label: "Benchmark", icon: BarChart3 },
-  { href: "/shield/advanced/audit", label: "Audit Log", icon: ShieldCheck },
+  { href: "/shield", label: "shield.inbox", icon: Mail },
+  { href: "/shield/approvals", label: "shield.needsYou", icon: CheckSquare },
+  { href: "/shield/tasks", label: "shield.tasks", icon: ListTodo },
+  { href: "/shield/digest", label: "shield.digest", icon: Newspaper },
+  { href: "/review", label: "shield.review", icon: ClipboardCheck },
+  { href: "/compose", label: "shield.write", icon: PenLine },
+  { href: "/shield/advanced/benchmark", label: "shield.benchmark", icon: BarChart3 },
+  { href: "/shield/advanced/audit", label: "shield.audit", icon: ShieldCheck },
 ];
 
 export default function ShieldNav() {
   const { pathname } = useRouter();
+  const t = useT();
 
   return (
     <>
@@ -27,7 +32,7 @@ export default function ShieldNav() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-display text-[17px] font-bold tracking-tight text-primary">
-                  Your mail agent
+                  {t("shield.title")}
                 </span>
                 {USE_MOCKS ? (
                   <span className="pill text-[9.5px] bg-orange/10 border border-orange/40 text-orange">
@@ -35,7 +40,7 @@ export default function ShieldNav() {
                   </span>
                 ) : (
                   <span className="pill text-[9.5px] bg-green/10 border border-green/40 text-green">
-                    ● REAL API
+                    {t("shield.realApi")}
                   </span>
                 )}
               </div>
@@ -49,7 +54,7 @@ export default function ShieldNav() {
               title="Gmail connection, policy mode, extension and WhatsApp"
             >
               <Settings size={12} />
-              <span className="text-[10.5px]">AGENT SETTINGS</span>
+              <span className="text-[10.5px]">{t("shield.settings")}</span>
             </Link>
           </div>
         </div>
@@ -74,7 +79,7 @@ export default function ShieldNav() {
                 }`}
               >
                 <Icon size={14} className={active ? "text-red" : "text-muted"} />
-                <span>{item.label}</span>
+                <span>{t(item.label)}</span>
               </Link>
             );
           })}

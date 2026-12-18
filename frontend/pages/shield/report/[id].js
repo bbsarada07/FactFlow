@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 
+import ResultAlert from "@/components/ResultAlert";
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import ShieldBadge, { ActionBadge } from "@/components/shield/ShieldBadge";
@@ -199,6 +200,10 @@ export default function EmailTrustReportPage() {
 
       <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
         <ShieldNav />
+
+        {report?.overall && report.status !== "processing" && (
+          <ResultAlert id={report.email_id || id} label={report.overall.label} />
+        )}
 
         {/* Top Back Navigation */}
         <div className="mb-6 flex items-center justify-between">

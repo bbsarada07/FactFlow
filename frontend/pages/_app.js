@@ -6,7 +6,9 @@ import { Toaster } from "react-hot-toast";
 import AuthGate from "@/components/AuthGate";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import Onboarding from "@/components/Onboarding";
 import { AuthProvider } from "@/lib/auth";
+import { LanguageProvider } from "@/lib/i18n";
 import { EASE } from "@/lib/theme";
 import { ConfigProvider } from "@/lib/useConfig";
 import "@/styles/globals.css";
@@ -15,6 +17,7 @@ export default function App({ Component, pageProps }) {
   const router = useRouter();
   return (
     <AuthProvider>
+    <LanguageProvider>
     <ConfigProvider>
       <Head>
         <title>FactFlow — Rumours spread. Facts flow.</title>
@@ -36,6 +39,7 @@ export default function App({ Component, pageProps }) {
         </motion.main>
       </AnimatePresence>
       <Footer />
+      <Onboarding />
       <Toaster
         position="bottom-center"
         toastOptions={{
@@ -49,6 +53,7 @@ export default function App({ Component, pageProps }) {
         }}
       />
     </ConfigProvider>
+    </LanguageProvider>
     </AuthProvider>
   );
 }

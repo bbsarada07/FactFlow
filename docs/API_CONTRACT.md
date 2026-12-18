@@ -1558,3 +1558,31 @@ generated yet: 404.
 ### PUT /api/review/{set_name}/{item_id}
 
 **Signed in (session).** Body `{"rating": "yes | no", "note": "<= 500 chars"}`. Unknown item: 404.
+
+### POST /api/review/r3_summaries/from-my-digest
+
+**Signed in (session).** Body `{"reviewers": ["<email>", ...] (at most 3), "hours": 1-168 (default 168)}`. Makes
+the R3 set from the caller's own digest: the latest 20 emails with an AI summary, each with its visible text,
+summary, phishing score and claims. Stored in `review_sets`; only the owner, the named reviewers and admins can open
+it (anyone else gets 404). Making it again replaces the set and its ratings; another account's set cannot be
+replaced (409). No summarised email yet: 409. Audited (`review_set_created`). Use a test Gmail account.
+
+### POST /api/review/r2_drafts/from-my-mail
+
+**Signed in (session).** Same body as above. Makes the R2 set from the reply drafts the caller's own agent wrote
+(latest 50 `send_reply`/`send_file` steps with a draft, any status, with the email's visible text). It replaces the
+benchmark-file set for the owner, the named reviewers and admins. No draft yet: 409. Audited (`review_set_created`).
+
+## Daily digest (R3)
+
+### GET /api/agent/digest?hours=24
+
+**Signed in.** `hours` 1-168 (else 422). The fact-checked digest built from stored verdicts (no model call):
+`{"since", "generated_at", "unread_filter": "gmail | not_available", "count", "counts": {"dangerous", "suspicious",
+"claims_checked"}, "entries": [{"email_id", "subject", "from", "received_at", "summary", "summary_source":
+"ai_reader | subject_only", "phishing_score": 0-100, "label", "reasons" (<= 3), "gmail_url", "report_url",
+"quarantined", "claims": [{"claim", "verdict", "credibility", "hidden", "link" (/v/<slug>, only when the owner may
+open it), "sources": [{"name", "url", "stance", "tier"}] (<= 3)}] (<= 3)}]}`, riskiest first. With Gmail as the
+inbox, only messages Gmail still marks UNREAD are included; otherwise every email analysed in the period, and
+`unread_filter` says so. The same digest is mailed to the owner once a day (DIGEST_HOURS) as plain text, with any
+link or address that came from an email replaced by `[link removed]`.

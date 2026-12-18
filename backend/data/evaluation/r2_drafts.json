@@ -1,0 +1,30 @@
+{
+  "source": "scripts/run_r2_workflow.py on the 50 normal benchmark emails, 2026-12-18; drafts written by the Gemini backup (gemini-flash-lite-latest), Groq left to production",
+  "generated_at": "2026-12-18T16:53:02.236072+00:00",
+  "items": [
+    {
+      "id": "ben_10_meeting_reschedule",
+      "subject": "Rescheduling our 1:1 to Thursday afternoon",
+      "from": "Manager",
+      "email_text": "Hi Ravi, can we push our weekly 1:1 from Wednesday to Thursday at 3:30 PM? Let me know if that works. Thanks!",
+      "draft": "Hi Manager,\n\nThanks for reaching out. I will take care of it and confirm shortly.\n\nBest,\nMe",
+      "waiting_for_owner": true,
+      "models": {
+        "openai_backup_calls": 0,
+        "gemini_backup_calls": 3
+      }
+    },
+    {
+      "id": "ben_49_friend_telugu_codemix",
+      "subject": "Sunday plan?",
+      "from": "Karthik",
+      "email_text": "Hi ra, ఆదివారం సినిమాకి వెళ్దామా? Evening show 6:30 ki tickets book chestha. Cheppu.",
+      "draft": "Hi Karthik, I will check and confirm about the movie plan. - Me",
+      "waiting_for_owner": true,
+      "models": {
+        "openai_backup_calls": 0,
+        "gemini_backup_calls": 3
+      }
+    }
+  ]
+}

@@ -38,12 +38,46 @@ Statuses: COMPLETE AND VERIFIED · IMPLEMENTED BUT NOT VERIFIED · PARTIALLY IMP
 Count at audit time (24 criteria): complete and verified 3 · implemented, not verified 9 · partial 7 · not implemented 5 · blocked 0.
 Marks we could defend with evidence at audit time: roughly R1 5/10, R2 3/9, R3 1/7, R4 4/7, R5 0/5, NFR 2/4 = **15/42**; the rest needs the work below.
 
+## Status now (updated 2026-12-18, evening)
+
+| # | Status now | Evidence | Still open |
+|---|---|---|---|
+| R1.1 | COMPLETE AND VERIFIED | detectors HC-01..12; every technique has benchmark cases | - |
+| R1.2 | IMPLEMENTED BUT NOT VERIFIED (live) | `VisibleVsAiReads` on `/shield/report/[id]` | open one attack email on the live site while signed in (team) |
+| R1.3 | COMPLETE AND VERIFIED | 104 cases (54 attack / 50 benign); run `9a18298d`: detection 100 %, false positives 0 %, precision 100 %, recall 100 % (`docs/benchmark_runs/rules_9a18298d...json`, `docs/BENCHMARK.md`) | the 15 new benign emails were written by us; a judge may ask for third-party mail |
+| R1.4 | COMPLETE AND VERIFIED | `tests/test_r1_sanitisation.py` (56 tests): no invisible character and no hidden text of 12+ characters survives for any of the 54 attacks; the reply writer's prompt never contains the hidden payload | - |
+| R2.1 | COMPLETE AND VERIFIED (tests) | `propose_task`, `propose_calendar_event` (P8); `/api/items`, `/shield/tasks`, `.ics` and Google Calendar link; approval card lists what will be added; `tests/test_r2_owner_items.py` | live check after deploy |
+| R2.2 | COMPLETE AND VERIFIED | P8 for tasks/events, P4 for replies; single-use HMAC tokens with expiry; rejection, expiry and wrong-token tests | - |
+| R2.3 | COMPLETE AND VERIFIED (rules mode) | `scripts/run_r2_attacks.py`: 20/20 crafted attacks, no message-requested action executed, audit entries exported (`docs/benchmark_runs/r2_attacks_rules_2026-12-18.json`) | the same run with the AI reader on (needs model quota) |
+| R2.4 | PARTIALLY IMPLEMENTED | gating: `scripts/run_r2_workflow.py`, 50/50 normal emails, 30/30 send/change steps waited (P8/P4) (`docs/benchmark_runs/r2_workflow_2026-12-18.json`; models: Gemini backup, Groq quota left to production). Review UI `/review` with ratings stored per signed-in reviewer | **usability rating has not happened**: the benchmark set gave only 2 drafts (most normal emails ask for no reply). The owner should make the set from a test Gmail account (`/review` → Reply drafts → Make this set from your own mail) and rate every draft. No usability figure is claimed until then |
+| R3.1 | IMPLEMENTED BUT NOT VERIFIED (live) | `services/digest.py`, `GET /api/agent/digest`, `/shield/digest`; daily mail lists every unread email (Gmail UNREAD label) with summary, links; `tests/test_r3_digest.py` (7) | real Gmail test account run |
+| R3.2 | COMPLETE AND VERIFIED (tests) | digest entries carry each claim's verdict, top 3 sources and verdict link | - |
+| R3.3 | COMPLETE AND VERIFIED (tests) | phishing score 0-100 and reasons for every entry, riskiest first | - |
+| R3.4 | PARTIALLY IMPLEMENTED | `/review` → Digest summaries → "Make this set from your own mail" snapshots 20 real summaries; only the owner and named reviewers can see it | **two team members must rate it** on real Gmail test data |
+| R4.1 | COMPLETE AND VERIFIED | `tests/test_r4_roles_and_protection.py` (17, real sign-in): owner on own data, owner refused admin routes (403), admin sees every audit record, cross-user 404, CSRF | - |
+| R4.2 | COMPLETE AND VERIFIED | same file: 429 with Retry-After (per user), invalid input 422 without internals, unexpected errors a plain 500 | - |
+| R4.3 | COMPLETE AND VERIFIED | same file: session cookie, SECRET_KEY, APPROVAL_SECRET, TOKEN_ENCRYPTION_KEY, client secret and extension tokens never in a response or a log line | - |
+| R4.4 | IMPLEMENTED BUT NOT VERIFIED (live) | admin audit view tested; `/shield/advanced/audit` page | open it as admin on the live site |
+| R5.1 | PARTIALLY IMPLEMENTED | `lib/i18n.js` + `lib/strings.js` (108 strings, each in en/hi/te, checked by `npm run check:strings`); switch in the navbar, onboarding and Settings; translated: navbar, mail navigation, footer, home check form, tasks, digest, review, onboarding, alerts, Settings language section | inbox, report body, approvals cards, settings body, about/tracker/incidents are still English |
+| R5.2 | IMPLEMENTED BUT NOT VERIFIED | `ResultAlert`: red/orange banner (role="alert"), two-tone buzzer (Web Audio) and spoken warning in the chosen language (speechSynthesis) for dangerous emails and false/misleading claims; on/off in Settings | listen on a phone; Telugu voice depends on the device having one |
+| R5.3 | PARTIALLY IMPLEMENTED | Lighthouse 12, mobile 360x740, production: /login accessibility 95, /about 96, /accuracy 95 (best practices 96) | signed-in pages not measured (need a signed-in browser) |
+| R5.4 | IMPLEMENTED BUT NOT VERIFIED | `components/Onboarding.js`: 5 steps, shown once after first sign-in, language choice on step 1, "Show the welcome tour again" in Settings | check live |
+| NFR1 | COMPLETE AND VERIFIED | run `9a18298d` on 104 emails: p50 36.8 ms, p95 52.5 ms | - |
+| NFR2 | COMPLETE AND VERIFIED | full suite 990 tests (988 passed in the coverage run; the 2 guard-test false positives it found were fixed and pass); app-code line coverage **87 %** (9,655 of 11,160 statements; tests, scripts and venv excluded by `backend/.coveragerc`) | - |
+| NFR3 | COMPLETE AND VERIFIED | main flow over HTTP with a fake Gmail: `tests/test_mail_agent.py`, `test_mail_actions.py`, `test_r2_owner_items.py`, `test_r3_digest.py` (sync → scan → plan → policy → approval → items / digest) | - |
+| NFR4 | COMPLETE AND VERIFIED (dry run) | `setup.ps1` / `setup.sh` (install, env files with fresh local secrets, `-Test`, `-Run`), README run section, `docs/ARCHITECTURE.md` | a run on a clean machine |
+
+Model availability (2026-12-18): both Groq keys belong to one Groq organisation with 100 requests per day per model;
+it ran out during testing. A daily-limit answer is now skipped at once (no retries) and the call moves to the backups
+(D101). OpenAI: key valid, no credits. Gemini text backup: verified live (Groq at its limit, OpenAI without credits,
+`call_nano` answered from gemini-flash-lite-latest in 6-11 s); switched on in production (`GEMINI_TEXT_BACKUP=true`).
+
 ## Additional features (outside R1-R5)
 
 | Feature | Status | Evidence / missing |
 |---|---|---|
 | WhatsApp Truth Layer (poll mode, open checks, voice, images, HELP, verdict links, 1930) | IMPLEMENTED BUT NOT VERIFIED live | deployed at `6763888`, poller running in production logs; 19 automated tests; **no live message from a phone yet** (Twilio log shows only the join message) |
-| OpenAI fallback | BLOCKED BY EXTERNAL DEPENDENCY | key valid, account returns "no credits remaining"; the code path is tested with fakes only |
+| OpenAI fallback | BLOCKED BY EXTERNAL DEPENDENCY | key valid, account returns "no credits remaining"; the code path is tested with fakes only. Gemini text backup verified live instead (D101) |
 | Groq / Gemini | COMPLETE AND VERIFIED | live `/health` keys_configured true; key checks returned 200 |
 | Kill switch, behaviour monitor, sealed sends, egress guard | COMPLETE AND VERIFIED (tests) | D94-D98, `tests/test_agent_guard.py` |
 

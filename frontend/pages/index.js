@@ -8,8 +8,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 import AgentProgress, { AGENT_DEFAULTS } from "@/components/AgentProgress";
+import ResultAlert from "@/components/ResultAlert";
 import VerdictCard from "@/components/VerdictCard";
 import { getIncidents, getPublicConfig, getResult, getStats, startVerification, streamUrl } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { EASE, LANGUAGES } from "@/lib/theme";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -112,6 +114,7 @@ function LanguagePicker({ value, onChange }) {
 
 export default function VerifyPage() {
   const router = useRouter();
+  const t = useT();
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
   const [showUrl, setShowUrl] = useState(false);
@@ -244,7 +247,7 @@ export default function VerifyPage() {
       const claimText = (override?.text ?? text).trim();
       const claimUrl = showUrl ? url.trim() : "";
       if (!claimText && !claimUrl && !image) {
-        toast.error("Paste a claim, add a URL or attach a screenshot");
+        toast.error(t("home.needInput"));
         return;
       }
       stopAll();
@@ -279,7 +282,7 @@ export default function VerifyPage() {
         fail(err.message);
       }
     },
-    [text, url, showUrl, image, language, listen, fail, finish, stopAll, withhold]
+    [text, url, showUrl, image, language, listen, fail, finish, stopAll, withhold, t]
   );
 
   // WhatsApp line: shown when the server has WhatsApp checks switched on
@@ -349,7 +352,7 @@ export default function VerifyPage() {
             style={{ borderColor: "rgba(255,45,45,0.3)", background: "rgba(255,45,45,0.05)" }}
           >
             <span className="live-dot" />
-            REAL-TIME FORENSIC VERIFICATION
+            {t("home.badge")}
           </motion.div>
 
           <h1 className="m-0 font-display font-bold leading-[0.98] tracking-[-0.03em]" style={{ fontSize: "clamp(42px, 10vw, 88px)" }}>
@@ -381,7 +384,7 @@ export default function VerifyPage() {
             style={{ boxShadow: "var(--glow-red)" }}
           >
             <label htmlFor="claim" className="sr-only">
-              Claim to verify
+              {t("home.claimLabel")}
             </label>
             <textarea
               id="claim"
@@ -391,7 +394,7 @@ export default function VerifyPage() {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit();
               }}
               maxLength={5000}
-              placeholder="Paste any WhatsApp forward, tweet, news headline, or claim..."
+              placeholder={t("home.placeholder")}
               className="block min-h-[100px] w-full resize-none border-none bg-transparent text-[16px] leading-relaxed text-primary outline-none placeholder:text-muted"
               disabled={running}
             />
@@ -416,7 +419,7 @@ export default function VerifyPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={image.dataUrl} alt="Attached screenshot" className="h-12 w-12 rounded object-cover" />
                 <span className="mono flex-1 truncate text-[12px] text-secondary">{image.name}</span>
-                <button type="button" onClick={() => setImage(null)} className="text-muted hover:text-primary" aria-label="Remove image">
+                <button type="button" onClick={() => setImage(null)} className="text-muted hover:text-primary" aria-label={t("home.removeImage")}>
                   <X size={16} />
                 </button>
               </div>
@@ -425,7 +428,7 @@ export default function VerifyPage() {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-subtle pt-4">
               <div className="flex items-center gap-2">
                 <button type="button" className="btn-ghost" data-active={!!image} onClick={() => fileRef.current?.click()} disabled={running}>
-                  <ImageIcon size={14} /> Image
+                  <ImageIcon size={14} /> {t("home.image")}
                 </button>
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg" className="hidden" onChange={onFile} />
                 <button type="button" className="btn-ghost" data-active={showUrl} onClick={() => setShowUrl((s) => !s)} disabled={running}>
@@ -436,11 +439,11 @@ export default function VerifyPage() {
               <button type="submit" className="btn-red w-full sm:w-auto" disabled={running}>
                 {running ? (
                   <>
-                    <Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> VERIFYING
+                    <Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> {t("home.verifying")}
                   </>
                 ) : (
                   <>
-                    VERIFY NOW <ArrowRight size={16} />
+                    {t("home.verify")} <ArrowRight size={16} />
                   </>
                 )}
               </button>
@@ -453,8 +456,8 @@ export default function VerifyPage() {
             transition={{ delay: 1.1 }}
             className="mono mt-4 text-[12px] text-muted"
           >
-            {avgSeconds ? `Average analysis time: ${Math.round(avgSeconds)} seconds` : "Six agents · live evidence"}
-            <span className="hidden sm:inline"> · Ctrl+Enter to verify</span>
+            {avgSeconds ? t("home.avg", { s: Math.round(avgSeconds) }) : t("home.agents")}
+            <span className="hidden sm:inline">{t("home.ctrlEnter")}</span>
           </motion.p>
           {whatsapp && (
             <motion.a
@@ -534,6 +537,7 @@ export default function VerifyPage() {
 
           {result && (
             <div ref={verdictRef} style={{ scrollMarginTop: 72 }}>
+              <ResultAlert id={result.request_id} verdict={result.verdict} />
               <VerdictCard result={result} />
               <div className="mt-8 flex justify-center">
                 <button type="button" className="btn-ghost !px-5 !py-2.5" onClick={reset}>

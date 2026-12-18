@@ -313,6 +313,27 @@ export default function ShieldApprovalsPage() {
                     </div>
                   )}
 
+                  {/* A task or calendar event your agent proposes (nothing is added until you approve) */}
+                  {appr.evidence?.proposed_items?.length > 0 && (
+                    <div className="mt-3 rounded-md border border-subtle bg-surface p-3">
+                      <div className="mb-1 text-[12.5px] text-secondary">
+                        {appr.evidence.task === "propose_calendar_event" ? "Approving adds this event:" : "Approving adds these tasks:"}
+                      </div>
+                      <ul className="m-0 list-disc pl-5 text-[13.5px] text-primary">
+                        {appr.evidence.proposed_items.map((it, i) => (
+                          <li key={i} className="break-words">
+                            {escapeSuspiciousCharacters(it.title)}
+                            {(it.when || it.where) && (
+                              <span className="text-muted">
+                                {" "}· {[it.when, it.where].filter(Boolean).map((x) => escapeSuspiciousCharacters(x)).join(" · ")}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
                   {/* A reply or file your agent drafted */}
                   {appr.evidence?.draft != null && (
                     <div className="mt-3 rounded-md border border-subtle bg-surface p-3">

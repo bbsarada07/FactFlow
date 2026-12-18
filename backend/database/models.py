@@ -531,6 +531,20 @@ class ReviewRating(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class ReviewSet(Base):
+    """An evaluation set made from the owner's own mail (R3: digest summaries of real Gmail test data). Only the
+    owner, the reviewers they named and admins can open it; it replaces the file of the same name."""
+
+    __tablename__ = "review_sets"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(String(32), index=True)
+    reviewers: Mapped[list] = mapped_column(JSON, default=list)  # lower-case email addresses
+    source: Mapped[str] = mapped_column(Text)
+    items: Mapped[list] = mapped_column(JSON, default=list)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class OwnerItem(Base):
     """A task or calendar event the owner approved from an email (R2). Created only by an approved step: the
     agent proposes, the owner decides. `when_text` is what the email said; `starts_at` is set only when that

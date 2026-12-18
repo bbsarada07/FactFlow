@@ -231,6 +231,14 @@ class GmailApiProvider:
         items = data.get("messages") or []
         return [RawMessageRef(self.name, m["id"], None, m.get("threadId")) for m in reversed(items) if m.get("id")]
 
+    async def unread_ids(self, since: datetime | None, limit: int = 100) -> set[str]:
+        """Ids of inbox messages still unread in Gmail (after `since`), for the daily digest. Read-only."""
+        params = {"maxResults": limit, "labelIds": ["INBOX", "UNREAD"]}
+        if since is not None:
+            params["q"] = f"after:{int(since.timestamp())}"
+        data = await self._get("/messages", params)
+        return {m["id"] for m in data.get("messages") or [] if m.get("id")}
+
     async def fetch_raw(self, message_id: str) -> bytes:
         """RFC 822 bytes of one message (users.messages.get with format=raw)."""
         if not message_id.replace("-", "").replace("_", "").isalnum():

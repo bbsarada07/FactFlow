@@ -6,14 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 import { getNeedsYou } from "@/lib/api";
 import { signInUrl, signOut, useAuth, useSignIn } from "@/lib/auth";
+import { LanguageSwitch, useT } from "@/lib/i18n";
 
 const LINKS = [
-  { href: "/", label: "Check" },
-  { href: "/shield", label: "Mail", match: (p) => (p.startsWith("/shield") && p !== "/shield/approvals") || p === "/compose" },
-  { href: "/shield/approvals", label: "Needs you", badge: true },
-  { href: "/tracker", label: "Tracker" },
-  { href: "/incidents", label: "Incidents" },
-  { href: "/about", label: "About" },
+  { href: "/", label: "nav.check" },
+  { href: "/shield", label: "nav.mail", match: (p) => (p.startsWith("/shield") && p !== "/shield/approvals") || p === "/compose" },
+  { href: "/shield/approvals", label: "nav.needsYou", badge: true },
+  { href: "/tracker", label: "nav.tracker" },
+  { href: "/incidents", label: "nav.incidents" },
+  { href: "/about", label: "nav.about" },
 ];
 
 /** How many things wait for the signed-in user (approvals + alerts), refreshed every minute. */
@@ -38,6 +39,7 @@ function useNeedsYouCount() {
 export default function Navbar() {
   const { pathname } = useRouter();
   const needsYou = useNeedsYouCount();
+  const t = useT();
 
   return (
     <header
@@ -70,12 +72,12 @@ export default function Navbar() {
                 active ? "text-red" : "text-secondary hover:text-primary"
               }`}
             >
-              {l.label}
+              {t(l.label)}
               {l.badge && needsYou > 0 && (
                 <span
                   className="mono ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
                   style={{ background: "#FF2D2D" }}
-                  aria-label={`${needsYou} waiting for you`}
+                  aria-label={t("nav.waiting", { n: needsYou })}
                 >
                   {needsYou > 99 ? "99+" : needsYou}
                 </span>
@@ -88,7 +90,10 @@ export default function Navbar() {
         })}
       </nav>
 
-      <AccountMenu />
+      <div className="flex shrink-0 items-center gap-2">
+        <LanguageSwitch />
+        <AccountMenu />
+      </div>
     </header>
   );
 }
@@ -110,6 +115,7 @@ function AccountMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const signIn = useSignIn(asPath);
+  const t = useT();
 
   useEffect(() => {
     if (!open) return undefined;
@@ -128,7 +134,7 @@ function AccountMenu() {
     if (pathname === "/login") return <div className="w-8 shrink-0" />;
     return (
       <a href={signInUrl(asPath)} onClick={signIn.go} className="btn-red shrink-0 !py-1.5 !px-3 !text-[12px]">
-        <LogIn size={13} /> {signIn.phase === "waking" ? "Waking up…" : "Sign in"}
+        <LogIn size={13} /> {signIn.phase === "waking" ? t("nav.waking") : t("nav.signIn")}
       </a>
     );
   }
@@ -141,7 +147,7 @@ function AccountMenu() {
         className="flex items-center gap-2 rounded-full border border-subtle py-0.5 pl-0.5 pr-2 transition-colors hover:border-active"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Your account"
+        aria-label={t("nav.account")}
       >
         {user?.picture_url ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -163,10 +169,10 @@ function AccountMenu() {
             <div className="truncate text-[12px] text-secondary">{user?.email}</div>
           </div>
           <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-[13px] text-secondary hover:bg-hover hover:text-primary">
-            <Settings size={14} /> Agent settings
+            <Settings size={14} /> {t("nav.settings")}
           </Link>
           <button type="button" role="menuitem" onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] text-secondary hover:bg-hover hover:text-primary">
-            <LogOut size={14} /> Sign out
+            <LogOut size={14} /> {t("nav.signOut")}
           </button>
         </div>
       )}

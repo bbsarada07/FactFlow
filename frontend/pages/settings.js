@@ -1,6 +1,6 @@
 import {
   Bot, CheckCircle2, Chrome, FileText, Inbox, LogOut, Mail, MessageCircle, Play, Power, RefreshCw, Shield, ShieldAlert, Trash2,
-  Upload, UserRound,
+  Upload, UserRound, Languages,
 } from "lucide-react";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -35,7 +35,9 @@ import {
   syncMail,
   unlinkWhatsApp,
 } from "@/lib/api";
+import LookAndSound from "@/components/LookAndSound";
 import { signOut, useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 import { useConfig } from "@/lib/useConfig";
 import { timeAgo } from "@/lib/theme";
 
@@ -78,6 +80,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const { user } = useAuth();
   const config = useConfig();
+  const t = useT();
   const whatsappOn = Boolean(config?.whatsapp?.enabled);
   const [mail, setMail] = useState(null);
   const [policy, setPolicy] = useState(null);
@@ -214,6 +217,10 @@ export default function SettingsPage() {
         </div>
 
         <div className="space-y-5">
+          <Section icon={Languages} title={t("settings.lookAndSound")}>
+            <LookAndSound />
+          </Section>
+
           <Section icon={UserRound} title="Account">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">

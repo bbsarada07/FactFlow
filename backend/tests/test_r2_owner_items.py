@@ -38,6 +38,11 @@ def test_tasks_and_events_are_proposed_and_wait_for_the_owner(gm):
         assert step["status"] == "awaiting_approval", step
         assert step["policy"]["decision"] == "REQUIRE_APPROVAL" and step["policy"]["rule_id"] == "P8"
     assert gm.client.get("/api/items").json()["items"] == []  # nothing exists until the owner says yes
+    # The approval card shows the owner exactly what would be added.
+    event = _pending(gm, _step(task, "propose_calendar_event")["approval_id"])["evidence"]["proposed_items"]
+    assert len(event) == 1 and event[0]["kind"] == "event" and event[0]["title"]
+    tasks = _pending(gm, _step(task, "propose_task")["approval_id"])["evidence"]["proposed_items"]
+    assert tasks and all(t["kind"] == "task" and t["title"] for t in tasks)
 
 
 def test_approving_creates_the_items_once(gm):
