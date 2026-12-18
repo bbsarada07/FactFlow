@@ -60,7 +60,7 @@ Marks we could defend with evidence at audit time: roughly R1 5/10, R2 3/9, R3 1
 | R4.4 | IMPLEMENTED BUT NOT VERIFIED (live) | admin audit view tested; `/shield/advanced/audit` page | open it as admin on the live site |
 | R5.1 | PARTIALLY IMPLEMENTED | `lib/i18n.js` + `lib/strings.js` (108 strings, each in en/hi/te, checked by `npm run check:strings`); switch in the navbar, onboarding and Settings; translated: navbar, mail navigation, footer, home check form, tasks, digest, review, onboarding, alerts, Settings language section | inbox, report body, approvals cards, settings body, about/tracker/incidents are still English |
 | R5.2 | IMPLEMENTED BUT NOT VERIFIED | `ResultAlert`: red/orange banner (role="alert"), two-tone buzzer (Web Audio) and spoken warning in the chosen language (speechSynthesis) for dangerous emails and false/misleading claims; on/off in Settings | listen on a phone; Telugu voice depends on the device having one |
-| R5.3 | PARTIALLY IMPLEMENTED | Lighthouse 12, mobile 360x740, production: /login accessibility 95, /about 96, /accuracy 95 (best practices 96) | signed-in pages not measured (need a signed-in browser) |
+| R5.3 | PARTIALLY IMPLEMENTED | Lighthouse 12, mobile 360x740, production build `1f45409`: /login accessibility 96, /about 96, /accuracy 95, /privacy 96 (best practices 96 each); failing audits: some colour contrast, console errors from the signed-out session check | signed-in pages not measured (need a signed-in browser); fix the low-contrast muted text |
 | R5.4 | IMPLEMENTED BUT NOT VERIFIED | `components/Onboarding.js`: 5 steps, shown once after first sign-in, language choice on step 1, "Show the welcome tour again" in Settings | check live |
 | NFR1 | COMPLETE AND VERIFIED | run `9a18298d` on 104 emails: p50 36.8 ms, p95 52.5 ms | - |
 | NFR2 | COMPLETE AND VERIFIED | full suite 990 tests (988 passed in the coverage run; the 2 guard-test false positives it found were fixed and pass); app-code line coverage **87 %** (9,655 of 11,160 statements; tests, scripts and venv excluded by `backend/.coveragerc`) | - |
@@ -71,6 +71,18 @@ Model availability (2026-12-18): both Groq keys belong to one Groq organisation 
 it ran out during testing. A daily-limit answer is now skipped at once (no retries) and the call moves to the backups
 (D101). OpenAI: key valid, no credits. Gemini text backup: verified live (Groq at its limit, OpenAI without credits,
 `call_nano` answered from gemini-flash-lite-latest in 6-11 s); switched on in production (`GEMINI_TEXT_BACKUP=true`).
+
+## Deployment and the `phase2-final` tag
+
+Deployed: `1f45409` on both Render services (backend `/health` build_commit 1f45409, database ok; frontend live).
+Post-deploy checks run: health, every new route answers 401 signed out, new pages serve, language switch in the HTML,
+Lighthouse above. Both deploys first timed out on Render ("Deploying..." for 15 minutes after a successful build) and
+went live on a manual redeploy. Production logs show live checks moving to the Gemini backup while Groq is at its
+daily limit; some Gemini calls answered 503 (Google "high demand") and were retried by the orchestrator.
+
+**The `phase2-final` tag has not been created**, because not every check has passed yet: owner ratings for R2.4,
+two-reviewer ratings for R3.4, the live WhatsApp tests from a phone, signed-in checks of R1.2/R4.4/R5.2/R5.4, and
+translation of the remaining screens (R5.1).
 
 ## Additional features (outside R1-R5)
 
