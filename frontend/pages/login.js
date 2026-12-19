@@ -8,7 +8,7 @@ import EmailSignIn from "@/components/EmailSignIn";
 import Logo from "@/components/Logo";
 import { leaveFirebase, postAuth, signInUrl, useAuth, useSignIn, waitForBackend } from "@/lib/auth";
 import { FIREBASE_ENABLED } from "@/lib/config";
-import { useLang } from "@/lib/i18n";
+import { useLang, tx } from "@/lib/i18n";
 
 const loadFirebase = () => import("@/lib/firebase");
 
@@ -20,22 +20,22 @@ function safeNext(path) {
 
 // Plain-language reasons for the error codes the backend puts in /login?error=...
 const ERRORS = {
-  cancelled: "Sign-in was cancelled. Try again whenever you are ready.",
-  expired: "That sign-in took too long or started in another tab. Please try again.",
-  missing_code: "Google did not send a sign-in code back. Please try again.",
-  email_not_verified: "Google has not verified this email address, so it cannot be used.",
-  not_allowed: "FactFlow is in private testing and this Google account is not on the invite list yet.",
-  account_conflict: "This email is already linked to a different Google account.",
-  not_configured: "Google sign-in is not set up on this server yet.",
-  google_unreachable: "Google could not be reached. Please try again in a moment.",
-  exchange_failed: "Google did not accept the sign-in. Please try again.",
-  bad_token: "Google's answer could not be verified. Please try again.",
+  cancelled: tx("Sign-in was cancelled. Try again whenever you are ready."),
+  expired: tx("That sign-in took too long or started in another tab. Please try again."),
+  missing_code: tx("Google did not send a sign-in code back. Please try again."),
+  email_not_verified: tx("Google has not verified this email address, so it cannot be used."),
+  not_allowed: tx("FactFlow is in private testing and this Google account is not on the invite list yet."),
+  account_conflict: tx("This email is already linked to a different Google account."),
+  not_configured: tx("Google sign-in is not set up on this server yet."),
+  google_unreachable: tx("Google could not be reached. Please try again in a moment."),
+  exchange_failed: tx("Google did not accept the sign-in. Please try again."),
+  bad_token: tx("Google's answer could not be verified. Please try again."),
 };
 
 const POINTS = [
-  { icon: Search, title: "Check a forward", text: "A cited verdict in about 30 seconds, with a reply ready in English, Hindi and Telugu." },
-  { icon: ScanEye, title: "See what an AI reads", text: "Hidden orders in emails (white or tiny text) are shown and blocked before any AI obeys." },
-  { icon: Bot, title: "An agent that asks first", text: "It handles routine Gmail. Money, passwords and strangers always wait for you." },
+  { icon: Search, title: tx("Check a forward"), text: tx("A cited verdict in about 30 seconds, with a reply ready in English, Hindi and Telugu.") },
+  { icon: ScanEye, title: tx("See what an AI reads"), text: tx("Hidden orders in emails (white or tiny text) are shown and blocked before any AI obeys.") },
+  { icon: Bot, title: tx("An agent that asks first"), text: tx("It handles routine Gmail. Money, passwords and strangers always wait for you.") },
 ];
 
 export default function LoginPage() {
@@ -49,7 +49,7 @@ export default function LoginPage() {
   const [notice, setNotice] = useState(null);
   const [google, setGoogle] = useState("idle"); // idle | checking | waking
   const phase = FIREBASE_ENABLED ? google : signIn.phase;
-  const error = message || (typeof router.query.error === "string" && message !== "" ? ERRORS[router.query.error] || "Sign-in did not complete. Please try again." : null);
+  const error = message || (typeof router.query.error === "string" && message !== "" ? ERRORS[router.query.error] || tx("Sign-in did not complete. Please try again.") : null);
   const showError = useCallback((text) => setMessage(text || ""), []);
 
   // Load Firebase ahead of the click: browsers only allow the Google window right after it.
@@ -110,12 +110,9 @@ export default function LoginPage() {
         <div className="relative grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
             <Logo size={40} />
-            <h1 className="mt-6 text-[36px] font-semibold leading-[1.05] text-primary sm:text-[48px]">
-              The AI that knows <span className="text-red">who its boss is.</span>
+            <h1 className="mt-6 text-[36px] font-semibold leading-[1.05] text-primary sm:text-[48px]">{tx("The AI that knows")}{" "}<span className="text-red">{tx("who its boss is.")}</span>
             </h1>
-            <p className="mt-4 max-w-[46ch] text-[16px] leading-relaxed text-secondary">
-              Your own agent that fact-checks what you are told, runs your Gmail safely, and refuses orders hidden in the content it reads.
-            </p>
+            <p className="mt-4 max-w-[46ch] text-[16px] leading-relaxed text-secondary">{tx("Your own agent that fact-checks what you are told, runs your Gmail safely, and refuses orders hidden in the content it reads.")}</p>
             <ul className="mt-8 hidden space-y-4 lg:block">
               {POINTS.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex items-start gap-3.5">
@@ -132,16 +129,16 @@ export default function LoginPage() {
           </div>
 
           <div className="ff-beam rounded-xl border border-subtle bg-card p-6 shadow-[0_24px_60px_-28px_rgba(9,9,11,0.3)] sm:p-8">
-            <h2 className="text-[22px] font-semibold text-primary">{adding ? t("acct.addTitle") : "Sign in to FactFlow"}</h2>
+            <h2 className="text-[22px] font-semibold text-primary">{adding ? t("acct.addTitle") : tx("Sign in to FactFlow")}</h2>
             {adding && user && <p className="mt-1 text-[13.5px] text-secondary">{t("acct.staySignedIn", { email: user.email })}</p>}
-            <p className="mb-6 mt-1 text-[14px] text-secondary">Free, and nothing to install. New here? Any of these creates your account.</p>
+            <p className="mb-6 mt-1 text-[14px] text-secondary">{tx("Free, and nothing to install. New here? Any of these creates your account.")}</p>
             {(notice || router.query.verified) && !error && (
               <p role="status" className="mb-4 rounded-lg border border-subtle bg-surface p-3 text-[13px] text-primary">
-                {notice || "Your email is verified. Sign in to continue."}
+                {notice || tx("Your email is verified. Sign in to continue.")}
               </p>
             )}
             {router.query.signed_out && !error && !notice && (
-              <p className="mb-4 rounded-md border border-subtle bg-surface p-3 text-[13px] text-secondary">You are signed out.</p>
+              <p className="mb-4 rounded-md border border-subtle bg-surface p-3 text-[13px] text-secondary">{tx("You are signed out.")}</p>
             )}
             {error && (
               <p role="alert" className="mb-4 rounded-lg border p-3 text-[13px] text-primary" style={{ borderColor: "rgba(225,29,46,0.35)", background: "rgba(225,29,46,0.06)" }}>
@@ -161,17 +158,15 @@ export default function LoginPage() {
                 <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
                 <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
               </svg>
-              {phase === "waking" ? "Waking up FactFlow…" : phase === "checking" ? "Connecting…" : "Continue with Google"}
+              {phase === "waking" ? tx("Waking up FactFlow…") : phase === "checking" ? "Connecting…" : tx("Continue with Google")}
             </a>
             {phase === "waking" && (
-              <p className="mt-3 text-center text-[12.5px] text-muted">
-                The server sleeps when nobody has used it for a while. It is ready in under a minute.
-              </p>
+              <p className="mt-3 text-center text-[12.5px] text-muted">{tx("The server sleeps when nobody has used it for a while. It is ready in under a minute.")}</p>
             )}
             {status === "signed_out" && (FIREBASE_ENABLED || emailCode) && (
               <>
                 <div className="my-5 flex items-center gap-3 text-[12.5px] text-muted">
-                  <span className="h-px flex-1 bg-[var(--border-subtle)]" /> or use your email <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+                  <span className="h-px flex-1 bg-[var(--border-subtle)]" />{" "}{tx("or use your email")}{" "}<span className="h-px flex-1 bg-[var(--border-subtle)]" />
                 </div>
                 <EmailSignIn codes={emailCode} passwords={FIREBASE_ENABLED} firebase={FIREBASE_ENABLED ? loadFirebase : null} onFirebase={finishFirebase} onSession={finishCode} onError={showError} onNotice={setNotice} />
               </>
@@ -182,7 +177,7 @@ export default function LoginPage() {
               disconnect it any time. Passwords are handled by Google Firebase; FactFlow never sees or stores them.
             </p>
             <p className="mt-4 text-[13.5px] text-secondary">
-              <Link href="/about" className="font-medium text-primary hover:underline">How FactFlow works →</Link>
+              <Link href="/about" className="font-medium text-primary hover:underline">{tx("How FactFlow works →")}</Link>
             </p>
           </div>
         </div>
