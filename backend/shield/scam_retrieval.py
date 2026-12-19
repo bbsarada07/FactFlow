@@ -73,21 +73,34 @@ def retrieve_scam_template(
     except RuntimeError:
         loop = None
 
+    def run_isolated():
+        return asyncio.run(_on_own_engine(text, session, session_factory, threshold))
+
     try:
         if loop and loop.is_running():
             with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                return pool.submit(
-                    lambda: asyncio.run(
-                        a_retrieve_scam_template(
-                            text, session=session, session_factory=session_factory, threshold=threshold
-                        )
-                    )
-                ).result()
-        else:
-            return asyncio.run(
-                a_retrieve_scam_template(
-                    text, session=session, session_factory=session_factory, threshold=threshold
-                )
-            )
+                return pool.submit(run_isolated).result()
+        return run_isolated()
     except Exception:
         return None
+
+
+async def _on_own_engine(text, session, session_factory, threshold):
+    """Run the lookup on this event loop with its own short-lived engine.
+
+    The app's pooled engine belongs to the server's main loop. Borrowing its connections from another loop
+    (asyncio.run in a worker thread) corrupts the asyncpg pool and, on Postgres, crashed the API process.
+    """
+    if session is not None or session_factory is not None:
+        return await a_retrieve_scam_template(text, session=session, session_factory=session_factory, threshold=threshold)
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from database import connection
+
+    url = connection.active_url or settings.ASYNC_DATABASE_URL
+    engine = connection._make_engine(url, True)  # NullPool: nothing outlives this loop
+    try:
+        factory = async_sessionmaker(engine, expire_on_commit=False)
+        return await a_retrieve_scam_template(text, session_factory=factory, threshold=threshold)
+    finally:
+        await engine.dispose()
