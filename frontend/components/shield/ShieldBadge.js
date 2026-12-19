@@ -1,4 +1,5 @@
 import { CheckCircle2, AlertTriangle, ShieldAlert, ShieldCheck, Shield } from "lucide-react";
+import { txWord } from "@/lib/i18n";
 
 export const SHIELD_COLORS = {
   SAFE: {
@@ -45,7 +46,7 @@ export default function ShieldBadge({ label = "SAFE", size = "md", showIcon = tr
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 font-mono font-bold tracking-[1px] rounded-full transition-all ${
+      className={`inline-flex items-center gap-1.5 font-mono font-bold rounded-full transition-all ${
         pulse && norm === "DANGEROUS" ? "animate-pulse" : ""
       }`}
       style={{
@@ -58,7 +59,7 @@ export default function ShieldBadge({ label = "SAFE", size = "md", showIcon = tr
       }}
     >
       {showIcon && <Icon size={isLg ? 15 : isSm ? 11 : 13} className="shrink-0" />}
-      <span>{norm}</span>
+      <span>{txWord(norm)}</span>
     </span>
   );
 }
@@ -73,7 +74,7 @@ export function ActionBadge({ decision }) {
 
   return (
     <span
-      className="mono inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase"
+      className="mono inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase"
       style={{ color: d.c, background: d.bg, border: `1px solid ${d.b}` }}
     >
       {decision}

@@ -1599,3 +1599,16 @@ link or address that came from an email replaced by `[link removed]`.
 Answer: `{"reply": "...", "actions": [...]}`. Actions come only from a fixed menu (`navigate`, `verify_claim`,
 `run_demo`, `set_language`, `start_guide`, `sync_mail`); the website carries them out with its normal buttons and API
 calls. The assistant never approves, sends, deletes or changes settings. 503 when the model is unavailable.
+
+## Several accounts in one browser
+
+Like Google's account switcher. The active session is the `ff_session` cookie; the sessions of the other accounts signed
+in on the same browser are kept in the HttpOnly `ff_accounts` cookie (up to 5 accounts). Signing in while signed in
+(`/login?add=1`) keeps the current account signed in.
+
+- `GET /api/auth/accounts` (signed in): `{"accounts": [{"id", "name", "email", "picture_url", "role", "active"}], "max": 5}`,
+  the active account first. No session tokens are returned.
+- `POST /api/auth/switch` (signed in, CSRF, 30 a minute) body `{"user_id": "..."}`: makes that signed-in account active;
+  answers `{"user", "csrf_token"}`. 404 when the account is not signed in on this browser. Written to the audit log.
+- `POST /api/auth/logout` and `/api/auth/logout-everywhere` now carry on as the next signed-in account, answering
+  `{"signed_out": true, "switched_to": {...}, "csrf_token": "..."}`; without one they sign the browser out as before.

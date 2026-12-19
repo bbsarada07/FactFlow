@@ -8,7 +8,7 @@ import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import { getReviewSet, makeReviewSetFromMyMail, rateReviewItem } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useT } from "@/lib/i18n";
+import { useT, tx } from "@/lib/i18n";
 
 const SETS = [
   { id: "r2_drafts", label: "review.drafts" },
@@ -36,7 +36,7 @@ function MakeSet({ set, onMade, replacing }) {
   return (
     <form onSubmit={submit} className="mt-4 rounded-md border border-subtle bg-card p-4 text-[13px]">
       <p className="text-primary">
-        {replacing ? "Make this set again" : "Make this set"} from your own mail:{" "}
+        {replacing ? tx("Make this set again") : tx("Make this set")} from your own mail:{" "}
         {set === "r2_drafts" ? "the latest 50 reply drafts your agent wrote." : "the latest 20 emails your agent summarised."}
       </p>
       <p className="mt-1 text-muted">
@@ -51,10 +51,10 @@ function MakeSet({ set, onMade, replacing }) {
         value={reviewers}
         onChange={(e) => setReviewers(e.target.value)}
         className="mt-1 w-full rounded-md border border-subtle bg-surface px-3 py-1.5 text-primary focus:border-active focus:outline-none"
-        placeholder="teammate@example.com"
+        placeholder={tx("teammate@example.com")}
       />
       <button type="submit" disabled={busy} className="btn-red mt-3 !px-4 !py-2 !text-[13px]">
-        {replacing ? "Make it again" : "Make the set"}
+        {replacing ? tx("Make it again") : tx("Make the set")}
       </button>
     </form>
   );
@@ -65,7 +65,7 @@ function Results({ set, results }) {
   return (
     <div className="rounded-md border border-subtle bg-card p-4 text-[13px]" aria-live="polite">
       <p className="font-semibold text-primary">Results so far ({results.items} items)</p>
-      {results.reviewers.length === 0 && <p className="mt-1 text-secondary">No ratings yet.</p>}
+      {results.reviewers.length === 0 && <p className="mt-1 text-secondary">{tx("No ratings yet.")}</p>}
       <ul className="mt-1 text-secondary">
         {results.reviewers.map((r) => (
           <li key={r.reviewer}>
@@ -75,12 +75,11 @@ function Results({ set, results }) {
         ))}
       </ul>
       {set === "r3_summaries" && (
-        <p className="mt-1 text-secondary">
-          Rated accurate by two reviewers: <span className="text-primary">{results.accurate_by_two_reviewers}</span>{" "}
+        <p className="mt-1 text-secondary">{tx("Rated accurate by two reviewers:")}{" "}<span className="text-primary">{results.accurate_by_two_reviewers}</span>{" "}
           (target 18 of 20, two different signed-in reviewers)
         </p>
       )}
-      {!results.complete && <p className="mt-1 text-muted">Not complete yet: every item needs a rating.</p>}
+      {!results.complete && <p className="mt-1 text-muted">{tx("Not complete yet: every item needs a rating.")}</p>}
     </div>
   );
 }
@@ -142,7 +141,7 @@ export default function ReviewPage() {
           {tr("review.intro")}{user?.email ? ` (${user.email})` : ""}
         </p>
 
-        <nav className="mt-4 flex flex-wrap gap-2" aria-label="Review sets">
+        <nav className="mt-4 flex flex-wrap gap-2" aria-label={tx("Review sets")}>
           {SETS.map((s) => (
             <button
               key={s.id}
@@ -203,7 +202,7 @@ export default function ReviewPage() {
                     </p>
                   </details>
                   <div className="mt-2 rounded-md border border-subtle bg-surface p-3">
-                    <p className="mb-1 text-[11.5px] uppercase tracking-wide text-muted">
+                    <p className="mb-1 text-[11.5px] text-muted">
                       {set === "r2_drafts" ? tr("review.draft") : tr("review.summary")}
                     </p>
                     <p className="whitespace-pre-wrap break-words text-[13.5px] text-primary">
@@ -211,7 +210,7 @@ export default function ReviewPage() {
                     </p>
                     {item.waiting_for_owner != null && (
                       <p className="mt-1 text-[12px] text-muted">
-                        {item.waiting_for_owner ? "Held for your approval, not sent." : "Not held for approval."}
+                        {item.waiting_for_owner ? tx("Held for your approval, not sent.") : tx("Not held for approval.")}
                       </p>
                     )}
                   </div>

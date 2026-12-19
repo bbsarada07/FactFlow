@@ -486,4 +486,44 @@ export const STRINGS = {
     hi: "आपके नए मेल ला रहा हूँ",
     te: "మీ కొత్త మెయిల్ తెస్తున్నాను",
   },
+  "acct.yours": {
+    en: "Your account",
+    hi: "आपका खाता",
+    te: "మీ ఖాతా",
+  },
+  "acct.active": {
+    en: "Active account",
+    hi: "सक्रिय खाता",
+    te: "ప్రస్తుత ఖాతా",
+  },
+  "acct.switch": {
+    en: "Switch account",
+    hi: "खाता बदलें",
+    te: "ఖాతా మార్చండి",
+  },
+  "acct.add": {
+    en: "Add another account",
+    hi: "दूसरा खाता जोड़ें",
+    te: "మరో ఖాతా జోడించండి",
+  },
+  "acct.full": {
+    en: "5 accounts are signed in. Sign one out to add another.",
+    hi: "5 खाते साइन इन हैं। दूसरा जोड़ने के लिए एक से साइन आउट करें।",
+    te: "5 ఖాతాలు సైన్ ఇన్ అయి ఉన్నాయి. మరొకటి జోడించడానికి ఒకదాని నుండి సైన్ అవుట్ చేయండి.",
+  },
+  "acct.signOutThis": {
+    en: "Sign out of this account",
+    hi: "इस खाते से साइन आउट करें",
+    te: "ఈ ఖాతా నుండి సైన్ అవుట్ చేయండి",
+  },
+  "acct.addTitle": {
+    en: "Add another account",
+    hi: "दूसरा खाता जोड़ें",
+    te: "మరో ఖాతా జోడించండి",
+  },
+  "acct.staySignedIn": {
+    en: "You stay signed in as {email}. Switch any time from the account menu.",
+    hi: "आप {email} के रूप में साइन इन रहेंगे। खाता मेनू से कभी भी बदलें।",
+    te: "మీరు {email}‌గా సైన్ ఇన్‌లోనే ఉంటారు. ఖాతా మెనూ నుండి ఎప్పుడైనా మార్చండి.",
+  },
 };

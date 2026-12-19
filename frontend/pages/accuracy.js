@@ -2,17 +2,19 @@ import Head from "next/head";
 import { useEffect, useState } from "react";
 
 import { getAccuracy } from "@/lib/api";
+import { tx, uiLang } from "@/lib/i18n";
 
-const COUNT_LABELS = {
-  total: "Claims run",
-  matches: "Matched expected",
-  false_negatives: "True claims not confirmed",
-  false_positives: "False claims called true",
-  wrong_but_honest: "Labelled claims left UNVERIFIED",
+const COUNT_LABELS_CACHE = {};
+// Built once per interface language, so its text follows the language switch.
+const COUNT_LABELS = () => (COUNT_LABELS_CACHE[uiLang()] ||= ({
+  total: tx("Claims run"),
+  matches: tx("Matched expected"),
+  false_negatives: tx("True claims not confirmed"),
+  false_positives: tx("False claims called true"),
+  wrong_but_honest: tx("Labelled claims left UNVERIFIED"),
   errors: "Errors",
-  ungrounded_sentences: "Uncited sentences",
-};
-
+  ungrounded_sentences: tx("Uncited sentences"),
+}));
 /** Last complete bench run, exactly as recorded in backend/tests/bench/results/latest.json. */
 export default function AccuracyPage() {
   const [run, setRun] = useState(null);
@@ -30,14 +32,9 @@ export default function AccuracyPage() {
         <title>Accuracy — FactFlow</title>
       </Head>
       <header className="mx-auto max-w-4xl px-4 pb-8 pt-20 text-center">
-        <div className="mono mb-5 text-[11px] tracking-[3px] text-red">BENCH ACCURACY</div>
-        <h1 className="m-0 font-display font-bold leading-tight tracking-[-0.02em]" style={{ fontSize: "clamp(32px, 6vw, 48px)" }}>
-          How the last full run went.
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-[15px] text-secondary">
-          Every labelled bench claim is run through the live pipeline. This page shows the last run that finished with no
-          errors, as recorded. Nothing here is typed in by hand.
-        </p>
+        <div className="mono mb-5 text-[11px] text-red">{tx("Bench accuracy")}</div>
+        <h1 className="m-0 font-display font-bold leading-tight" style={{ fontSize: "clamp(32px, 6vw, 48px)" }}>{tx("How the last full run went.")}</h1>
+        <p className="mx-auto mt-4 max-w-xl text-[15px] text-secondary">{tx("Every labelled bench claim is run through the live pipeline. This page shows the last run that finished with no errors, as recorded. Nothing here is typed in by hand.")}</p>
       </header>
 
       <div className="mx-auto max-w-4xl px-4 pb-24">
@@ -71,20 +68,20 @@ function RunReport({ run }) {
         {Object.entries(run.counts || {}).map(([key, value]) => (
           <div key={key} className="rounded-md border border-subtle bg-card px-4 py-3">
             <div className="font-display text-[26px] font-bold leading-none">{value}</div>
-            <div className="mono mt-1.5 text-[10.5px] text-muted">{COUNT_LABELS[key] || key}</div>
+            <div className="mono mt-1.5 text-[10.5px] text-muted">{COUNT_LABELS()[key] || key}</div>
           </div>
         ))}
       </div>
 
       <section>
-        <h2 className="mono m-0 mb-3 text-[11px] font-normal tracking-[3px] text-secondary">EXPECTED VS GOT</h2>
+        <h2 className="mono m-0 mb-3 text-[11px] font-normal text-secondary">{tx("Expected vs got")}</h2>
         <div className="overflow-x-auto rounded-md border border-subtle">
           <table className="w-full min-w-[560px] border-collapse text-left text-[13px]">
             <thead className="mono text-[10.5px] text-muted">
               <tr>
                 <th className="px-3 py-2 font-normal">ID</th>
                 <th className="px-3 py-2 font-normal">CLAIM</th>
-                <th className="px-3 py-2 font-normal">EXPECTED</th>
+                <th className="px-3 py-2 font-normal">{tx("EXPECTED")}</th>
                 <th className="px-3 py-2 font-normal">GOT</th>
               </tr>
             </thead>
@@ -108,9 +105,9 @@ function RunReport({ run }) {
       </section>
 
       <section>
-        <h2 className="mono m-0 mb-3 text-[11px] font-normal tracking-[3px] text-secondary">KNOWN FAILURES</h2>
+        <h2 className="mono m-0 mb-3 text-[11px] font-normal text-secondary">{tx("Known failures")}</h2>
         {run.known_failures.length === 0 ? (
-          <p className="m-0 text-[14px] text-secondary">Every claim in this run matched its expected label.</p>
+          <p className="m-0 text-[14px] text-secondary">{tx("Every claim in this run matched its expected label.")}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {run.known_failures.map((r) => (

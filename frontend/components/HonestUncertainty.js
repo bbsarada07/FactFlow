@@ -1,4 +1,5 @@
 import { ArrowUpRight, CircleHelp } from "lucide-react";
+import { tx } from "@/lib/i18n";
 
 /**
  * "Honest uncertainty": why a definite verdict isn't possible yet, what evidence is missing,
@@ -20,7 +21,7 @@ export default function HonestUncertainty({ result, prominent = true }) {
     >
       <div className="mb-3 flex items-center gap-2">
         <CircleHelp size={16} className="text-secondary" />
-        <span className="label !text-primary">{prominent ? "Honest uncertainty" : "What is still missing"}</span>
+        <span className="label !text-primary">{prominent ? tx("Honest uncertainty") : tx("What is still missing")}</span>
       </div>
 
       {prominent && reasons.length > 0 && (
@@ -33,7 +34,7 @@ export default function HonestUncertainty({ result, prominent = true }) {
 
       {gaps.length > 0 && (
         <div className="mb-4">
-          <div className="mono mb-2 text-[10.5px] tracking-[2px] text-secondary">EVIDENCE GAPS</div>
+          <div className="mono mb-2 text-[10.5px] text-secondary">{tx("Evidence gaps")}</div>
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {gaps.map((g) => (
               <li key={g} className="rounded-full border border-active px-3 py-1 text-[12.5px] text-secondary">
@@ -46,7 +47,7 @@ export default function HonestUncertainty({ result, prominent = true }) {
 
       {checks.length > 0 && (
         <div>
-          <div className="mono mb-2 text-[10.5px] tracking-[2px] text-secondary">CHECKS YOU CAN DO</div>
+          <div className="mono mb-2 text-[10.5px] text-secondary">{tx("Checks you can do")}</div>
           <ol className="m-0 flex list-none flex-col gap-2 p-0">
             {checks.map((c, i) => {
               const body = (

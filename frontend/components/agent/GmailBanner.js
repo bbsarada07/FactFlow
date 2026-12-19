@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { getAgentStatus, getMailStatus } from "@/lib/api";
+import { tx } from "@/lib/i18n";
 
 /** Tells the user when their agent is paused (kill switch, Stop everything or the behaviour monitor), or when Gmail
  *  is not connected. A read-only connection is a deliberate least-privilege choice, so it gets no warning here. */
@@ -22,13 +23,13 @@ export default function GmailBanner() {
         <div className="flex items-start gap-3 text-[13.5px] text-secondary">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-red" />
           <span>
-            <span className="font-semibold text-primary">Your agent is paused</span>
+            <span className="font-semibold text-primary">{tx("Your agent is paused")}</span>
             {pause.scope === "global" ? " for everyone by an admin" : ""}: {pause.reason}. It still checks and quarantines
             mail, but sends nothing on its own.
           </span>
         </div>
         {pause.scope === "user" && (
-          <Link href="/settings" className="btn-red shrink-0 !py-2 !px-4 !text-[13px]">Review and resume</Link>
+          <Link href="/settings" className="btn-red shrink-0 !py-2 !px-4 !text-[13px]">{tx("Review and resume")}</Link>
         )}
       </div>
     );
@@ -36,8 +37,8 @@ export default function GmailBanner() {
 
   if (!gmail || gmail.status === "connected") return null;
   const text = gmail.reconnect_required
-    ? "Google ended FactFlow's access to your Gmail. Reconnect to keep your agent working."
-    : "Connect your Gmail and your agent checks every new email, answers routine ones and asks you about anything risky.";
+    ? tx("Google ended FactFlow's access to your Gmail. Reconnect to keep your agent working.")
+    : tx("Connect your Gmail and your agent checks every new email, answers routine ones and asks you about anything risky.");
 
   return (
     <div className="mb-6 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -47,7 +48,7 @@ export default function GmailBanner() {
         <span>{text}</span>
       </div>
       <Link href="/settings" className="btn-red shrink-0 !py-2 !px-4 !text-[13px]">
-        {gmail.reconnect_required ? "Reconnect Gmail" : "Connect Gmail"}
+        {gmail.reconnect_required ? tx("Reconnect Gmail") : tx("Connect Gmail")}
       </Link>
     </div>
   );

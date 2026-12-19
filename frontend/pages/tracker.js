@@ -7,14 +7,15 @@ import StatsBar from "@/components/StatsBar";
 import VerdictModal from "@/components/VerdictModal";
 import { getHistory, getStats } from "@/lib/api";
 import { HARM_COLORS, VERDICTS } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 function GlassTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const p = payload[0];
   const color = p.payload.color || p.color;
   return (
-    <div className="glass rounded-md px-3 py-2" style={{ background: "rgba(17,17,24,0.92)" }}>
-      <div className="mono text-[11px] tracking-[1px]" style={{ color }}>
+    <div className="glass rounded-md px-3 py-2" style={{ background: "rgba(255,255,255,0.97)" }}>
+      <div className="mono text-[11px]" style={{ color }}>
         {p.payload.name}
       </div>
       <div className="font-display text-[18px] font-bold text-primary">{p.value}</div>
@@ -25,7 +26,7 @@ function GlassTooltip({ active, payload }) {
 function ChartCard({ title, children }) {
   return (
     <section className="rounded-lg border border-subtle bg-card p-5">
-      <h3 className="mono m-0 mb-4 text-[11.5px] font-medium tracking-[2px] text-secondary">{title}</h3>
+      <h3 className="mono m-0 mb-4 text-[11.5px] font-medium text-secondary">{title}</h3>
       {children}
     </section>
   );
@@ -38,7 +39,7 @@ function VerdictDonut({ breakdown }) {
   const total = data.reduce((s, d) => s + d.value, 0);
 
   return (
-    <ChartCard title="VERDICT BREAKDOWN">
+    <ChartCard title={tx("VERDICT BREAKDOWN")}>
       <div className="relative h-[210px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -52,7 +53,7 @@ function VerdictDonut({ breakdown }) {
         </ResponsiveContainer>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="font-display text-[28px] font-bold">{total}</span>
-          <span className="mono text-[9.5px] tracking-[2px] text-secondary">VERDICTS</span>
+          <span className="mono text-[9.5px] text-secondary">{tx("VERDICTS")}</span>
         </div>
       </div>
       <ul className="m-0 mt-4 grid list-none grid-cols-2 gap-2 p-0">
@@ -74,7 +75,7 @@ function HarmBars({ harms }) {
     .sort((a, b) => b.value - a.value);
 
   return (
-    <ChartCard title="HARM CATEGORIES">
+    <ChartCard title={tx("HARM CATEGORIES")}>
       <div className="h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16, top: 0, bottom: 0 }} barCategoryGap={8}>
@@ -150,11 +151,11 @@ export default function TrackerPage() {
               <div className="mono grid grid-cols-2 gap-3 text-center">
                 <div className="rounded-md border border-subtle bg-card p-4">
                   <div className="font-display text-[22px] font-bold text-primary">{stats.avg_seconds}s</div>
-                  <div className="text-[10px] tracking-[1.5px] text-secondary">AVG ANALYSIS</div>
+                  <div className="text-[10px] text-secondary">{tx("Avg analysis")}</div>
                 </div>
                 <div className="rounded-md border border-subtle bg-card p-4">
                   <div className="font-display text-[22px] font-bold text-red">{stats.ultra_rate_pct}%</div>
-                  <div className="text-[10px] tracking-[1.5px] text-secondary">ESCALATED TO ULTRA</div>
+                  <div className="text-[10px] text-secondary">{tx("Escalated to Ultra")}</div>
                 </div>
               </div>
             )}

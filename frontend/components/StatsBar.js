@@ -1,4 +1,5 @@
 import CountUp from "react-countup";
+import { tx } from "@/lib/i18n";
 
 function Stat({ value, suffix = "", label, sub }) {
   return (
@@ -7,7 +8,7 @@ function Stat({ value, suffix = "", label, sub }) {
         {value == null ? "—" : <CountUp end={value} duration={1.6} separator="," preserveValue />}
         {value != null && suffix}
       </div>
-      <div className="mt-2 text-[11px] font-semibold uppercase tracking-[1.5px] text-secondary sm:text-[12px]">{label}</div>
+      <div className="mt-2 text-[11px] font-semibold text-secondary sm:text-[12px]">{label}</div>
       {sub && <div className="mono mt-0.5 text-[10.5px] text-muted">{sub}</div>}
     </div>
   );
@@ -17,12 +18,12 @@ export default function StatsBar({ stats }) {
   return (
     <div
       className="sticky z-30 border-b border-subtle bg-surface"
-      style={{ top: "var(--nav-height)", background: "rgba(13,13,18,0.92)", backdropFilter: "blur(16px)" }}
+      style={{ top: "var(--nav-height)", background: "rgba(255,255,255,0.9)", backdropFilter: "blur(16px)" }}
     >
       <div className="mx-auto flex max-w-6xl divide-x divide-[var(--border-subtle)]">
-        <Stat value={stats?.claims_today} label="Your checks today" sub={stats ? `${stats.total_claims.toLocaleString()} in total, with examples` : null} />
-        <Stat value={stats?.false_or_misleading_pct} suffix="%" label="False / misleading" sub="share of all verdicts" />
-        <Stat value={stats?.critical_threats} label="Critical threats" sub="harm level critical" />
+        <Stat value={stats?.claims_today} label={tx("Your checks today")} sub={stats ? tx("{n} in total, with examples", { n: stats.total_claims.toLocaleString() }) : null} />
+        <Stat value={stats?.false_or_misleading_pct} suffix="%" label={tx("False / misleading")} sub={tx("share of all verdicts")} />
+        <Stat value={stats?.critical_threats} label={tx("Critical threats")} sub={tx("harm level critical")} />
       </div>
     </div>
   );

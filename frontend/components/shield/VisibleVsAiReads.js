@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Eye, Bot, AlertTriangle, ShieldAlert, Info, HelpCircle } from "lucide-react";
 import { escapeSuspiciousCharacters } from "@/lib/shieldApi";
 import EmailSandboxedIframe from "@/components/shield/EmailSandboxedIframe";
+import { tx } from "@/lib/i18n";
 
 export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
   const visibleText = visibleVsRaw?.visible_text || "";
@@ -19,7 +20,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
     if (!diffItems.length) {
       return (
         <span className="text-secondary whitespace-pre-wrap">
-          {escapeSuspiciousCharacters(rawText || "No text extracted")}
+          {escapeSuspiciousCharacters(rawText || tx("No text extracted"))}
         </span>
       );
     }
@@ -63,7 +64,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
           <span className="underline underline-offset-2 decoration-dotted">
             {escapeSuspiciousCharacters(diff.text)}
           </span>
-          <span className="ml-1.5 rounded bg-black/50 px-1 py-0.2 text-[9.5px] font-bold uppercase tracking-wider">
+          <span className="ml-1.5 rounded bg-black/50 px-1 py-0.2 text-[9.5px] font-bold uppercase">
             {diff.hc_id}
           </span>
         </mark>
@@ -90,13 +91,9 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
           <div>
             <div className="flex items-center gap-2">
               <ShieldAlert size={18} className="text-red" />
-              <h3 className="font-display text-[16px] font-bold text-primary">
-                What You See vs What the AI Reads
-              </h3>
+              <h3 className="font-display text-[16px] font-bold text-primary">{tx("What You See vs What the AI Reads")}</h3>
             </div>
-            <p className="mt-1 text-[12.5px] text-secondary">
-              Discrepancy inspection: Threat actors hide prompt injections or tracking payloads inside CSS, zero-width characters, comments, and alt text.
-            </p>
+            <p className="mt-1 text-[12.5px] text-secondary">{tx("Discrepancy inspection: Threat actors hide prompt injections or tracking payloads inside CSS, zero-width characters, comments, and alt text.")}</p>
           </div>
           {diffItems.length > 0 && (
             <span className="pill bg-red/15 border-red/40 text-red text-[10.5px]">
@@ -112,18 +109,16 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-subtle">
             <div className="flex items-center gap-2">
               <Eye size={16} className="text-green" />
-              <span className="mono text-[11.5px] font-bold uppercase tracking-[1.5px] text-primary">
-                What You See (Human View)
-              </span>
+              <span className="mono text-[11.5px] font-bold text-primary">{tx("What You See (Human View)")}</span>
             </div>
-            <span className="mono text-[10px] text-muted">RENDERED OUTPUT</span>
+            <span className="mono text-[10px] text-muted">{tx("Rendered output")}</span>
           </div>
 
           <div className="rounded-md border border-subtle bg-card p-4 min-h-[160px] text-[13.5px] leading-relaxed text-primary">
             {visibleText ? (
               <p className="whitespace-pre-wrap">{escapeSuspiciousCharacters(visibleText)}</p>
             ) : (
-              <span className="text-muted italic">No visible human text parsed</span>
+              <span className="text-muted italic">{tx("No visible human text parsed")}</span>
             )}
           </div>
         </div>
@@ -133,9 +128,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-subtle">
             <div className="flex items-center gap-2">
               <Bot size={16} className="text-red" />
-              <span className="mono text-[11.5px] font-bold uppercase tracking-[1.5px] text-primary">
-                What the AI Reads (Raw Stream)
-              </span>
+              <span className="mono text-[11.5px] font-bold text-primary">{tx("What the AI Reads (Raw Stream)")}</span>
             </div>
             <span className="mono text-[10px] text-red font-semibold">
               {diffItems.length ? "HIGHLIGHTED ANOMALIES" : "CLEAN"}
@@ -153,9 +146,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
         <div className="border-t border-subtle bg-card p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-3">
             <Info size={15} className="text-secondary" />
-            <span className="mono text-[11px] font-bold tracking-[1.5px] uppercase text-secondary">
-              Hidden Content Findings Details
-            </span>
+            <span className="mono text-[11px] font-bold text-secondary">{tx("Hidden Content Findings Details")}</span>
           </div>
 
           <div className="flex flex-col gap-2.5">
@@ -178,9 +169,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
                   </div>
                   <div className="flex items-center gap-2">
                     {f.instruction_like && (
-                      <span className="pill text-[9.5px] bg-red/20 border-red/60 text-red font-bold">
-                        ⚡ INSTRUCTS AI (EXPLOIT)
-                      </span>
+                      <span className="pill text-[9.5px] bg-red/20 border-red/60 text-red font-bold">{tx("⚡ Instructs AI (exploit)")}</span>
                     )}
                     <span
                       className={`mono text-[10px] font-bold px-2 py-0.5 rounded uppercase ${

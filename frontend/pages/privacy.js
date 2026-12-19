@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <meta name="description" content="What FactFlow stores, why, who processes it, and how to delete it." />
       </Head>
       <article className="mx-auto max-w-3xl px-4 pb-24 pt-16">
-        <div className="mono mb-4 text-[11px] tracking-[3px] text-red">PRIVACY POLICY</div>
+        <div className="mono mb-4 text-[11px] text-red">Privacy policy</div>
         <h1 className="m-0 font-display text-[36px] font-bold leading-tight text-primary">Your data stays yours.</h1>
         <p className="mt-4 text-[15px] text-secondary">
           FactFlow is a student project built for HackWithAditya 2026 at Aditya University. This page explains exactly

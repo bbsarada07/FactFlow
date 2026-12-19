@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import { API_URL, deleteItem, listItems, setItemStatus } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { useT, tx } from "@/lib/i18n";
 
 function when(item) {
   if (item.starts_at) {
@@ -197,8 +197,7 @@ export default function TasksPage() {
                       </a>
                       {e.ics_url && (
                         <a href={`${API_URL}${e.ics_url}`} className="btn-ghost !px-3 !py-1.5 !text-[12px]">
-                          <Download size={13} /> .ics file
-                        </a>
+                          <Download size={13} />{" "}{tx(".ics file")}</a>
                       )}
                     </div>
                   </li>

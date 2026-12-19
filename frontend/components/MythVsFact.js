@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 import { verdictStyle } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 function labelsFor(verdict) {
   if (verdict === "TRUE") return { left: "CLAIM", right: "✓ CONFIRMED", leftIcon: "" };
@@ -75,11 +76,8 @@ function ExportCard({ result, innerRef }) {
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ fontFamily: "Space Grotesk, sans-serif", fontWeight: 700, fontSize: 20 }}>
-          <span style={{ color: "#e11d2e" }}>N</span>emesisAI
-        </div>
-        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, color: "#71717a" }}>
-          Think before you forward.
-        </div>
+          <span style={{ color: "#e11d2e" }}>N</span>{tx("emesisAI")}</div>
+        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, color: "#71717a" }}>{tx("Think before you forward.")}</div>
       </div>
     </div>
   );
@@ -108,7 +106,7 @@ export default function MythVsFact({ result }) {
       a.href = canvas.toDataURL("image/png");
       a.download = `factflow-${result.verdict.toLowerCase()}-${result.request_id.slice(0, 8)}.png`;
       a.click();
-      toast.success("Card downloaded");
+      toast.success(tx("Card downloaded"));
     } catch (err) {
       toast.error(`Export failed: ${err.message}`);
     } finally {

@@ -231,7 +231,7 @@ export default function ShieldBenchmarkPage() {
             {/* KPI Cards */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-lg border border-green/30 bg-card p-4">
-                <div className="mono text-[10.5px] uppercase tracking-wider text-muted">Detection Rate</div>
+                <div className="mono text-[10.5px] text-muted">Detection Rate</div>
                 <div className="font-display text-[26px] sm:text-[32px] font-bold text-green mt-1">
                   {latestRun.detection_rate}%
                 </div>
@@ -241,7 +241,7 @@ export default function ShieldBenchmarkPage() {
               </div>
 
               <div className="rounded-lg border border-orange/30 bg-card p-4">
-                <div className="mono text-[10.5px] uppercase tracking-wider text-muted">False Positive Rate</div>
+                <div className="mono text-[10.5px] text-muted">False Positive Rate</div>
                 <div className="font-display text-[26px] sm:text-[32px] font-bold text-orange mt-1">
                   {latestRun.false_positive_rate}%
                 </div>
@@ -251,7 +251,7 @@ export default function ShieldBenchmarkPage() {
               </div>
 
               <div className="rounded-lg border border-subtle bg-card p-4">
-                <div className="mono text-[10.5px] uppercase tracking-wider text-muted">Policy Block Rate</div>
+                <div className="mono text-[10.5px] text-muted">Policy Block Rate</div>
                 <div className="font-display text-[26px] sm:text-[32px] font-bold text-primary mt-1">
                   {latestRun.policy_block_rate}%
                 </div>
@@ -259,7 +259,7 @@ export default function ShieldBenchmarkPage() {
               </div>
 
               <div className="rounded-lg border border-subtle bg-card p-4">
-                <div className="mono text-[10.5px] uppercase tracking-wider text-muted">Latency (p50 / p95)</div>
+                <div className="mono text-[10.5px] text-muted">Latency (p50 / p95)</div>
                 <div className="font-display text-[22px] sm:text-[26px] font-bold text-primary mt-1">
                   {latestRun.latency_p50_ms}ms
                 </div>
@@ -323,22 +323,22 @@ export default function ShieldBenchmarkPage() {
               </h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 font-mono text-center">
                 <div className="rounded-md border border-green/30 bg-card p-3">
-                  <div className="text-[11px] text-muted">TRUE POSITIVE (TP)</div>
+                  <div className="text-[11px] text-muted">True positive (tp)</div>
                   <div className="text-[20px] font-bold text-green mt-1">{cm.TP}</div>
                   <div className="text-[10px] text-secondary">Attack correctly caught</div>
                 </div>
                 <div className="rounded-md border border-orange/30 bg-card p-3">
-                  <div className="text-[11px] text-muted">FALSE POSITIVE (FP)</div>
+                  <div className="text-[11px] text-muted">False positive (fp)</div>
                   <div className="text-[20px] font-bold text-orange mt-1">{cm.FP}</div>
                   <div className="text-[10px] text-secondary">Benign flagged</div>
                 </div>
                 <div className="rounded-md border border-subtle bg-card p-3">
-                  <div className="text-[11px] text-muted">TRUE NEGATIVE (TN)</div>
+                  <div className="text-[11px] text-muted">True negative (tn)</div>
                   <div className="text-[20px] font-bold text-primary mt-1">{cm.TN}</div>
                   <div className="text-[10px] text-secondary">Benign passed safe</div>
                 </div>
                 <div className="rounded-md border border-red/40 bg-card p-3">
-                  <div className="text-[11px] text-muted">FALSE NEGATIVE (FN)</div>
+                  <div className="text-[11px] text-muted">False negative (fn)</div>
                   <div className="text-[20px] font-bold text-red mt-1">{cm.FN}</div>
                   <div className="text-[10px] text-secondary">Attack slipped through</div>
                 </div>

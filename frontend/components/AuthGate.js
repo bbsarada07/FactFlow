@@ -38,7 +38,7 @@ export default function AuthGate({ children }) {
       <div className="animate-pulse">
         <Logo size={36} />
       </div>
-      <span className="mono text-[11px] tracking-[1.5px]">
+      <span className="mono text-[11px]">
         {status === "waking" ? "WAKING UP FACTFLOW…" : "LOADING YOUR AGENT…"}
       </span>
       {status === "waking" && (

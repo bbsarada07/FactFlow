@@ -40,9 +40,10 @@ const POINTS = [
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status, emailCode, refresh } = useAuth();
-  const { lang, setLang } = useLang();
+  const { status, user, emailCode, refresh } = useAuth();
+  const { lang, setLang, t } = useLang();
   const next = safeNext(router.query.next);
+  const adding = router.query.add === "1"; // another account, without signing the current one out
   const signIn = useSignIn(next);
   const [message, setMessage] = useState(null); // from this page; replaces the one in the address
   const [notice, setNotice] = useState(null);
@@ -59,6 +60,7 @@ export default function LoginPage() {
   const finishFirebase = async (idToken, onWaiting) => {
     await waitForBackend(onWaiting);
     await postAuth("firebase", { id_token: idToken });
+    if (adding) return window.location.assign(next);
     await refresh();
     // The interface language follows the person; nothing here may hold up or undo the sign-in.
     loadFirebase()
@@ -72,6 +74,7 @@ export default function LoginPage() {
 
   const finishCode = async () => {
     await leaveFirebase();
+    if (adding) return window.location.assign(next);
     await refresh();
   };
 
@@ -94,8 +97,8 @@ export default function LoginPage() {
   };
 
   useEffect(() => {
-    if (status === "signed_in") router.replace(next);
-  }, [status, next, router]);
+    if (status === "signed_in" && !adding) router.replace(next);
+  }, [status, next, router, adding]);
 
   return (
     <>
@@ -107,7 +110,7 @@ export default function LoginPage() {
         <div className="relative grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div>
             <Logo size={40} />
-            <h1 className="mt-6 text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-primary sm:text-[48px]">
+            <h1 className="mt-6 text-[36px] font-semibold leading-[1.05] text-primary sm:text-[48px]">
               The AI that knows <span className="text-red">who its boss is.</span>
             </h1>
             <p className="mt-4 max-w-[46ch] text-[16px] leading-relaxed text-secondary">
@@ -129,7 +132,8 @@ export default function LoginPage() {
           </div>
 
           <div className="ff-beam rounded-xl border border-subtle bg-card p-6 shadow-[0_24px_60px_-28px_rgba(9,9,11,0.3)] sm:p-8">
-            <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-primary">Sign in to FactFlow</h2>
+            <h2 className="text-[22px] font-semibold text-primary">{adding ? t("acct.addTitle") : "Sign in to FactFlow"}</h2>
+            {adding && user && <p className="mt-1 text-[13.5px] text-secondary">{t("acct.staySignedIn", { email: user.email })}</p>}
             <p className="mb-6 mt-1 text-[14px] text-secondary">Free, and nothing to install. New here? Any of these creates your account.</p>
             {(notice || router.query.verified) && !error && (
               <p role="status" className="mb-4 rounded-lg border border-subtle bg-surface p-3 text-[13px] text-primary">

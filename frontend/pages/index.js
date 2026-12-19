@@ -12,7 +12,7 @@ import Features from "@/components/Features";
 import ResultAlert from "@/components/ResultAlert";
 import VerdictCard from "@/components/VerdictCard";
 import { getIncidents, getPublicConfig, getResult, getStats, startVerification, streamUrl } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { useT, tx } from "@/lib/i18n";
 import { EASE, LANGUAGES } from "@/lib/theme";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -87,7 +87,7 @@ function LanguagePicker({ value, onChange }) {
             exit={{ opacity: 0, y: 6, scale: 0.98 }}
             transition={{ duration: 0.15 }}
             className="glass absolute bottom-full left-1/2 z-20 mb-2 max-h-64 w-40 -translate-x-1/2 overflow-y-auto rounded-md p-1"
-            style={{ background: "rgba(17,17,24,0.96)" }}
+            style={{ background: "rgba(255,255,255,0.97)" }}
           >
             {LANGUAGES.map((l) => (
               <li key={l.code}>
@@ -355,7 +355,7 @@ export default function VerifyPage() {
             <span className="ff-shine">{t("home.badge")}</span>
           </motion.div>
 
-          <h1 className="m-0 font-display font-semibold leading-[1] tracking-[-0.045em]" style={{ fontSize: "clamp(40px, 8vw, 78px)" }}>
+          <h1 className="m-0 font-display font-semibold leading-[1]" style={{ fontSize: "clamp(40px, 8vw, 78px)" }}>
             {HEADLINE.map((line, i) => (
               <motion.span
                 key={line.text}
@@ -365,7 +365,7 @@ export default function VerifyPage() {
                 transition={{ delay: 0.15 + i * 0.15, duration: 0.7, ease: EASE }}
                 style={{ color: line.color, fontStyle: line.italic ? "italic" : "normal" }}
               >
-                {line.text}
+                {tx(line.text)}
               </motion.span>
             ))}
           </h1>
@@ -525,7 +525,7 @@ export default function VerifyPage() {
               className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-active bg-surface p-4 text-[14px]"
             >
               <span className="text-primary">
-                <span className="mono mr-2 text-[11px] tracking-[2px] text-green">ALREADY CHECKED</span>
+                <span className="mono mr-2 text-[11px] text-green">Already checked</span>
                 This claim was verified {cachedMatch.at ? new Date(cachedMatch.at).toLocaleString("en-IN") : "earlier"}; showing that
                 verdict instead of re-running the analysis.
               </span>

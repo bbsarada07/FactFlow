@@ -32,8 +32,8 @@ export default function RegistryPage() {
         <title>Your verdicts — FactFlow</title>
       </Head>
       <header className="mx-auto max-w-3xl px-4 pb-8 pt-20 text-center">
-        <div className="mono mb-5 text-[11px] tracking-[3px] text-red">YOUR VERDICTS</div>
-        <h1 className="m-0 font-display font-bold leading-tight tracking-[-0.02em]" style={{ fontSize: "clamp(34px, 6vw, 52px)" }}>
+        <div className="mono mb-5 text-[11px] text-red">Your verdicts</div>
+        <h1 className="m-0 font-display font-bold leading-tight" style={{ fontSize: "clamp(34px, 6vw, 52px)" }}>
           Everything you have checked.
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-[16px] text-secondary">

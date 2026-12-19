@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 
 import { dismissAlert, listAlerts } from "@/lib/api";
 import { timeAgo } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 /** Things your agent wants you to look at that are not approvals (e.g. a leak in mail you sent from Gmail). */
 export default function AlertsList({ onChange }) {
@@ -46,7 +47,7 @@ export default function AlertsList({ onChange }) {
             {a.detail?.to?.length > 0 && <div className="mt-1 text-[12px] text-muted">To {a.detail.to.join(", ")}</div>}
             <div className="mono mt-1 text-[11px] text-muted">{timeAgo(a.created_at)}</div>
           </div>
-          <button type="button" onClick={() => dismiss(a.id)} className="rounded p-1.5 text-secondary hover:bg-hover hover:text-primary" aria-label="Dismiss">
+          <button type="button" onClick={() => dismiss(a.id)} className="rounded p-1.5 text-secondary hover:bg-hover hover:text-primary" aria-label={tx("Dismiss")}>
             <X size={15} />
           </button>
         </div>

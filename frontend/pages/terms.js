@@ -10,7 +10,7 @@ export default function TermsPage() {
         <title>Terms of use — FactFlow</title>
       </Head>
       <article className="mx-auto max-w-3xl px-4 pb-24 pt-16">
-        <div className="mono mb-4 text-[11px] tracking-[3px] text-red">TERMS OF USE</div>
+        <div className="mono mb-4 text-[11px] text-red">Terms of use</div>
         <h1 className="m-0 font-display text-[36px] font-bold leading-tight text-primary">Use it, question it, stay in charge.</h1>
         <p className={item}>
           FactFlow is a free student prototype built for HackWithAditya 2026 at Aditya University. By signing in you agree to

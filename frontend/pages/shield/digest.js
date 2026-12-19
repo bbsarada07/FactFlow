@@ -158,7 +158,7 @@ export default function DigestPage() {
                   )}
                   {x.claims.length > 0 && (
                     <div className="mt-3 rounded-md border border-subtle bg-surface p-3">
-                      <p className="mb-1 text-[11.5px] uppercase tracking-wide text-muted">{tr("digest.claimsChecked")}</p>
+                      <p className="mb-1 text-[11.5px] text-muted">{tr("digest.claimsChecked")}</p>
                       <ul className="flex flex-col gap-2">
                         {x.claims.map((c, i) => (
                           <li key={i} className="text-[13px]">
