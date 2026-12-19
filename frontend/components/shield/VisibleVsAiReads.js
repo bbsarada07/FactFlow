@@ -55,7 +55,7 @@ export default function VisibleVsAiReads({ visibleVsRaw, hiddenContent }) {
           }
           className={`cursor-pointer rounded px-1.5 py-0.5 mx-0.5 inline-block font-mono font-medium text-[12.5px] transition-all border ${
             isCritical
-              ? "bg-red/25 text-red border-red/60 shadow-[0_0_12px_rgba(255,45,45,0.3)]"
+              ? "bg-red/25 text-red border-red/60 shadow-[0_0_12px_rgba(225,29,46,0.3)]"
               : "bg-orange/20 text-orange border-orange/50"
           }`}
           title={matchingFinding?.explanation_en || `Hidden content finding ${diff.hc_id}`}

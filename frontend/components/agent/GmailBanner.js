@@ -18,7 +18,7 @@ export default function GmailBanner() {
   if (pause?.paused) {
     return (
       <div className="mb-6 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between" role="status"
-        style={{ borderColor: "rgba(255,45,45,0.5)", background: "rgba(255,45,45,0.07)" }}>
+        style={{ borderColor: "rgba(225,29,46,0.5)", background: "rgba(225,29,46,0.07)" }}>
         <div className="flex items-start gap-3 text-[13.5px] text-secondary">
           <ShieldAlert size={18} className="mt-0.5 shrink-0 text-red" />
           <span>
@@ -41,7 +41,7 @@ export default function GmailBanner() {
 
   return (
     <div className="mb-6 flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
-      style={{ borderColor: "rgba(255,45,45,0.4)", background: "rgba(255,45,45,0.05)" }}>
+      style={{ borderColor: "rgba(225,29,46,0.4)", background: "rgba(225,29,46,0.05)" }}>
       <div className="flex items-start gap-3 text-[13.5px] text-secondary">
         <Mail size={18} className="mt-0.5 shrink-0 text-red" />
         <span>{text}</span>

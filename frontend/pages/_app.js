@@ -6,6 +6,8 @@ import { Toaster } from "react-hot-toast";
 import AuthGate from "@/components/AuthGate";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
+import Assistant from "@/components/Assistant";
+import DemoGuide from "@/components/DemoGuide";
 import Onboarding from "@/components/Onboarding";
 import { AuthProvider } from "@/lib/auth";
 import { LanguageProvider } from "@/lib/i18n";
@@ -40,13 +42,15 @@ export default function App({ Component, pageProps }) {
       </AnimatePresence>
       <Footer />
       <Onboarding />
+      <DemoGuide />
+      <Assistant />
       <Toaster
         position="bottom-center"
         toastOptions={{
           style: {
-            background: "#111118",
-            color: "#F0F0F5",
-            border: "1px solid #2A2A3A",
+            background: "#ffffff",
+            color: "#18181b",
+            border: "1px solid #d4d4d8",
             fontFamily: "var(--font-body)",
             fontSize: 14,
           },

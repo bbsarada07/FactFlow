@@ -79,7 +79,8 @@ Every route except sign-in, `/api/config`, `/api/accuracy`, `/health` and the pr
 **signed-in user**, and returns only that user's own data. Another user's record answers `404`, exactly like a
 missing one.
 
-- **Browser (the website):** sign in with Google at `GET /api/auth/google/login?next=/path`. The backend sets an
+- **Browser (the website):** sign in at `/login` (Firebase or an emailed code), or with Google at
+  `GET /api/auth/google/login?next=/path`. The backend sets an
   HttpOnly `ff_session` cookie (30 days) and a readable `ff_csrf` cookie. Call the API on the **same origin** as
   the website (the frontend forwards `/api/*` to the backend), so the cookie is sent automatically.
 - **CSRF:** every `POST`, `PUT`, `PATCH` and `DELETE` made with the session cookie must send
@@ -98,7 +99,10 @@ missing one.
 |---|---|---|
 | `GET /api/auth/google/login` | public | Redirect to Google's account chooser (`?next=/path` to come back to) |
 | `GET /api/auth/google/callback` | public (signed state) | Google redirects here; starts the session, redirects to `next` |
-| `GET /api/auth/me` | signed in, else `401` | `{user, csrf_token, via}` |
+| `POST /api/auth/firebase` | public, rate-limited | `{id_token}` from Firebase (Google, or a verified email and password). Starts the session: `{user, csrf_token}`. `401 bad_token`, `403 email_not_verified` / `not_allowed`, `409 account_conflict`, `503` |
+| `POST /api/auth/email-code` | public, 5 an hour per address | `{email}`: emails a 6-digit code valid for 10 minutes. `202`; `429`; `503` when mail is not set up |
+| `POST /api/auth/email-code/verify` | public, 5 tries per code | `{email, code}`. Starts the session: `{user, csrf_token}`; `401 bad_code` |
+| `GET /api/auth/me` | signed in, else `401` | `{user, csrf_token, via}`; signed out: `{google_configured, firebase, email_code}` |
 | `POST /api/auth/logout`, `POST /api/auth/logout-everywhere` | **website** | End this session / every session |
 | `GET`/`POST /api/account/extension-tokens`, `DELETE /api/account/extension-tokens/{id}` | **website** | Browser extension tokens (the value is returned once) |
 | `GET /api/account/whatsapp`, `POST /api/account/whatsapp/link-code`, `DELETE /api/account/whatsapp` | signed in / **website** | Link a WhatsApp number: send `LINK <code>` to the FactFlow number |
@@ -1586,3 +1590,12 @@ open it), "sources": [{"name", "url", "stance", "tier"}] (<= 3)}] (<= 3)}]}`, ri
 inbox, only messages Gmail still marks UNREAD are included; otherwise every email analysed in the period, and
 `unread_filter` says so. The same digest is mailed to the owner once a day (DIGEST_HOURS) as plain text, with any
 link or address that came from an email replaced by `[link removed]`.
+
+
+## Assistant
+
+`POST /api/assistant` (signed in, 20 messages a minute per person). Body: `{"messages": [{"role": "user" | "assistant",
+"content": "..."}], "context": {"page", "interface_language", "gmail_connected", "needs_you", "recent_checks"}}`.
+Answer: `{"reply": "...", "actions": [...]}`. Actions come only from a fixed menu (`navigate`, `verify_claim`,
+`run_demo`, `set_language`, `start_guide`, `sync_mail`); the website carries them out with its normal buttons and API
+calls. The assistant never approves, sends, deletes or changes settings. 503 when the model is unavailable.

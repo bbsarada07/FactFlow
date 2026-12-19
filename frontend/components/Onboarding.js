@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckSquare, Mail, MessageCircle, Newspaper, Search, X } from "lucide-react";
 
+import { startDemoGuide } from "@/components/DemoGuide";
 import { useAuth } from "@/lib/auth";
 import { LanguageSwitch, useLang } from "@/lib/i18n";
 
@@ -47,11 +48,14 @@ export default function Onboarding() {
 
   const close = useCallback(() => {
     setOpen(false);
+    let first = false;
     try {
+      first = !window.localStorage.getItem(KEY);
       window.localStorage.setItem(KEY, new Date().toISOString());
     } catch {
       /* private mode */
     }
+    if (first) startDemoGuide(); // a new visitor goes straight into the guided demo
   }, []);
 
   useEffect(() => {

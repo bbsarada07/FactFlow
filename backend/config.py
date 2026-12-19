@@ -110,6 +110,14 @@ class Settings(BaseSettings):
     ALLOWED_EMAILS: str = ""  # comma-separated; empty = anyone Google lets sign in (Testing mode: test users only)
     ADMIN_EMAILS: str = ""  # comma-separated; admins can run the benchmark and read system audit events
     SESSION_DAYS: int = 30
+    # Firebase Authentication (docs/FIREBASE_SETUP.md): Google and email/password sign-in. Empty = switched off.
+    FIREBASE_PROJECT_ID: str = ""
+    # One-time sign-in codes by email. Empty user or password = switched off. For Gmail use an app password.
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 465  # 465 = TLS from the start; any other port uses STARTTLS
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""  # e.g. FactFlow <you@example.com>; empty = SMTP_USER
     # Free hosting sleeps after ~15 minutes without visitors, and a sleeping agent checks no mail. When set, the
     # backend requests this public URL (its own /health) every KEEP_ALIVE_MINUTES so it stays awake. One service
     # awake all month uses ~720 of the 750 free Render hours per workspace.

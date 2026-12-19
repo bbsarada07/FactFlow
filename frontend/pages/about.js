@@ -35,21 +35,21 @@ const PIPELINE_FACTS = [
 const REVENUE = [
   {
     icon: Users,
-    color: "#00E676",
+    color: "#16a34a",
     title: "Citizens",
     price: "Free · ₹99/yr Family Shield",
     body: "Verification, the Chrome extension and WhatsApp replies stay free. A family plan adds priority checks and alerts for elderly relatives.",
   },
   {
     icon: Newspaper,
-    color: "#2979FF",
+    color: "#2563eb",
     title: "Newsrooms & fact-checkers",
     price: "Usage-based API",
     body: "A triage queue that surfaces viral, harm-scored claims first, with evidence already gathered before a person starts the debunk.",
   },
   {
     icon: Building2,
-    color: "#FF6B00",
+    color: "#ea580c",
     title: "Platforms & telcos",
     price: "Annual T&S licence",
     body: "Trust & safety dashboards with rumour alerts by region, language and harm type, before content goes viral.",
@@ -84,28 +84,28 @@ export default function AboutPage() {
   const STACK = [
     {
       icon: Cpu,
-      color: "#2979FF",
+      color: "#2563eb",
       title: "Fast tier · Nano",
       model: models.nano,
       body: "Runs Intake, Source Tracer, Explainer and Harm Assessor. Structured JSON in about a second per call keeps the full pipeline under a minute.",
     },
     {
       icon: Zap,
-      color: "#FF2D2D",
+      color: "#e11d2e",
       title: "Deep tier · Ultra",
       model: models.ultra,
       body: "Escalated only when confidence drops below 85% or a claim is CRITICAL. Breaks the claim into sub-claims and hunts for contradictions.",
     },
     {
       icon: Server,
-      color: "#00E676",
+      color: "#16a34a",
       title: "Groq inference",
       model: "OpenAI-compatible API",
       body: "Low-latency LPU inference behind a standard chat-completions API. The explainer and harm agents run in parallel to cut wall-clock time.",
     },
     {
       icon: Repeat,
-      color: "#FF6B00",
+      color: "#ea580c",
       title: "Provider-agnostic",
       model: "Swap via .env",
       body: "Point the base URL and model names at any OpenAI-compatible endpoint, such as NVIDIA Nemotron on Nebius, without touching agent code.",
@@ -121,13 +121,13 @@ export default function AboutPage() {
       {/* 1 — The problem */}
       <section
         className="relative flex min-h-[calc(100vh-var(--nav-height))] items-center justify-center overflow-hidden px-4 text-center"
-        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(255,45,45,0.07), transparent 70%)" }}
+        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 50%, rgba(225,29,46,0.07), transparent 70%)" }}
       >
         <div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mono mb-6 text-[11px] tracking-[3px] text-red">
             THE PROBLEM
           </motion.div>
-          <div className="font-display font-bold leading-none tracking-[-0.04em] text-primary" style={{ fontSize: "clamp(44px, 11vw, 132px)", textShadow: "0 0 60px rgba(255,45,45,0.25)" }}>
+          <div className="font-display font-bold leading-none tracking-[-0.04em] text-primary" style={{ fontSize: "clamp(44px, 11vw, 132px)", textShadow: "0 0 60px rgba(225,29,46,0.25)" }}>
             One forward<span className="text-red">.</span>
           </div>
           <motion.p

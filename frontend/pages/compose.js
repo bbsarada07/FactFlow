@@ -85,7 +85,7 @@ export default function ComposePage() {
         </p>
 
         {gmail && !canSend && (
-          <div className="mt-5 rounded-md border p-4 text-[13.5px] text-secondary" style={{ borderColor: "rgba(255,107,0,0.45)" }}>
+          <div className="mt-5 rounded-md border p-4 text-[13.5px] text-secondary" style={{ borderColor: "rgba(234,88,12,0.45)" }}>
             {gmail.status === "connected"
               ? "Your Gmail is connected with read access only. "
               : "Your Gmail is not connected. "}
@@ -120,7 +120,7 @@ export default function ComposePage() {
                     <button key={f.id} type="button" aria-pressed={on}
                       onClick={() => setFileIds((ids) => (on ? ids.filter((x) => x !== f.id) : [...ids, f.id].slice(0, 5)))}
                       className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px]"
-                      style={on ? { borderColor: "#FF2D2D", background: "rgba(255,45,45,0.1)", color: "#F0F0F5" } : { borderColor: "#2A2A3A", color: "#8888A0" }}>
+                      style={on ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.1)", color: "#18181b" } : { borderColor: "#d4d4d8", color: "#71717a" }}>
                       <Paperclip size={12} /> {f.filename}
                     </button>
                   );
@@ -131,7 +131,7 @@ export default function ComposePage() {
 
           {check && (
             <div role="status" className="rounded-md border p-4"
-              style={check.findings?.length ? { borderColor: "rgba(255,107,0,0.5)", background: "rgba(255,107,0,0.06)" } : { borderColor: "rgba(0,230,118,0.45)" }}>
+              style={check.findings?.length ? { borderColor: "rgba(234,88,12,0.5)", background: "rgba(234,88,12,0.06)" } : { borderColor: "rgba(22,163,74,0.45)" }}>
               {check.findings?.length ? (
                 <>
                   <div className="flex items-center gap-2 text-[14px] font-semibold text-primary">
@@ -155,7 +155,7 @@ export default function ComposePage() {
           )}
 
           <label className="flex items-center gap-2 text-[13px] text-secondary">
-            <input type="checkbox" checked={factCheck} onChange={(e) => setFactCheck(e.target.checked)} className="h-4 w-4 accent-[#FF2D2D]" />
+            <input type="checkbox" checked={factCheck} onChange={(e) => setFactCheck(e.target.checked)} className="h-4 w-4 accent-[#e11d2e]" />
             Also fact-check claims in this message (takes up to a minute)
           </label>
           <div className="flex flex-wrap gap-2 pt-1">

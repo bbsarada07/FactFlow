@@ -6,11 +6,11 @@ import { cancelOutgoing, listOutgoing, sendOutgoingNow } from "@/lib/api";
 import { timeAgo } from "@/lib/theme";
 
 const STATUS = {
-  scheduled: ["#FF6B00", "SENDING SOON"],
-  sending: ["#FF6B00", "SENDING"],
-  sent: ["#00E676", "SENT"],
-  cancelled: ["#8888A0", "UNDONE"],
-  failed: ["#FF2D2D", "FAILED"],
+  scheduled: ["#ea580c", "SENDING SOON"],
+  sending: ["#ea580c", "SENDING"],
+  sent: ["#16a34a", "SENT"],
+  cancelled: ["#71717a", "UNDONE"],
+  failed: ["#e11d2e", "FAILED"],
 };
 const ORIGIN = { agent: "Your agent", approved: "You approved", user: "You wrote", digest: "Daily digest" };
 

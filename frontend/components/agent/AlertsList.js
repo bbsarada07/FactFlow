@@ -35,7 +35,7 @@ export default function AlertsList({ onChange }) {
   return (
     <section className="mb-6 space-y-3">
       {items.map((a) => (
-        <div key={a.id} className="flex items-start gap-3 rounded-lg border p-4" style={{ borderColor: "rgba(255,107,0,0.45)", background: "rgba(255,107,0,0.06)" }}>
+        <div key={a.id} className="flex items-start gap-3 rounded-lg border p-4" style={{ borderColor: "rgba(234,88,12,0.45)", background: "rgba(234,88,12,0.06)" }}>
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-orange" />
           <div className="min-w-0 flex-1">
             <div className="text-[14px] font-semibold text-primary">{a.title}</div>

@@ -293,7 +293,7 @@ export default function ShieldInboxPage() {
             <button type="button" onClick={() => setPasteOpen((o) => !o)} className="btn-ghost">
               <ScanLine size={13} /> <span>Check an Email</span>
             </button>
-            <button type="button" onClick={loadDemos} className="btn-red !py-2 !px-4 !text-[12.5px]">
+            <button type="button" data-tour="demo-open" onClick={loadDemos} className="btn-red !py-2 !px-4 !text-[12.5px]">
               <Play size={13} /> Run Demo Emails
             </button>
             <button
@@ -504,7 +504,7 @@ export default function ShieldInboxPage() {
                 </button>
               ) : (
                 <>
-                  <button type="button" onClick={loadDemos} className="btn-red !py-2 !px-5 !text-[13px]">
+                  <button type="button" data-tour="demo-open" onClick={loadDemos} className="btn-red !py-2 !px-5 !text-[13px]">
                     <Play size={13} /> Load Demo Emails
                   </button>
                   <button type="button" onClick={() => setPasteOpen(true)} className="btn-ghost">
@@ -622,6 +622,7 @@ export default function ShieldInboxPage() {
                         type="button"
                         disabled={Boolean(runningDemo) || batch?.running}
                         onClick={() => handleRunDemo(demo.name)}
+                        data-tour={demo.name === "04_white_on_white_injection" ? "demo-04" : undefined}
                         className="btn-ghost shrink-0 !py-1.5 !px-3 !text-[12px] self-end sm:self-center"
                       >
                         {isRunning ? (

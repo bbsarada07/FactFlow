@@ -36,7 +36,8 @@ import {
   unlinkWhatsApp,
 } from "@/lib/api";
 import LookAndSound from "@/components/LookAndSound";
-import { signOut, useAuth } from "@/lib/auth";
+import { leaveFirebase, signOut, useAuth } from "@/lib/auth";
+import { FIREBASE_ENABLED } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { useConfig } from "@/lib/useConfig";
 import { timeAgo } from "@/lib/theme";
@@ -69,7 +70,7 @@ function Status({ ok, children }) {
   return (
     <span
       className="mono inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px]"
-      style={{ borderColor: ok ? "rgba(0,230,118,0.45)" : "#2A2A3A", color: ok ? "#00E676" : "#8888A0" }}
+      style={{ borderColor: ok ? "rgba(22,163,74,0.45)" : "#d4d4d8", color: ok ? "#16a34a" : "#71717a" }}
     >
       {ok && <CheckCircle2 size={11} />} {children}
     </span>
@@ -193,6 +194,11 @@ export default function SettingsPage() {
     if (!window.confirm("Delete your FactFlow account? Gmail access is revoked and all your checks, mail history, files and settings are deleted. This cannot be undone.")) return;
     try {
       await deleteAccount();
+      if (FIREBASE_ENABLED) {
+        const removed = await import("@/lib/firebase").then((f) => f.deleteFirebaseAccount()).then(() => true, () => false);
+        if (!removed) window.alert("Your FactFlow data is deleted. Your sign-in record could not be removed, because Firebase asks for a recent sign-in first. Sign in and delete again to remove it too.");
+        await leaveFirebase();
+      }
       window.location.assign("/login?signed_out=1");
     } catch (err) {
       toast.error(err.message);
@@ -244,7 +250,7 @@ export default function SettingsPage() {
                   onClick={async () => {
                     if (!window.confirm("Sign out on every device and browser?")) return;
                     await run("everywhere", signOutEverywhere);
-                    window.location.assign("/login?signed_out=1");
+                    await signOut(); // also leaves Firebase in this browser
                   }}
                   className="btn-ghost !py-2 !text-[13px]"
                 >
@@ -330,7 +336,7 @@ export default function SettingsPage() {
                       aria-checked={mail.provider_setting === value}
                       onClick={() => mail.provider_setting !== value && run("provider", () => setMailProvider(value))}
                       className="rounded-full border px-3.5 py-1.5 text-[12.5px] transition-colors"
-                      style={mail.provider_setting === value ? { borderColor: "#FF2D2D", background: "rgba(255,45,45,0.1)", color: "#F0F0F5" } : { borderColor: "#2A2A3A", color: "#8888A0" }}
+                      style={mail.provider_setting === value ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.1)", color: "#18181b" } : { borderColor: "#d4d4d8", color: "#71717a" }}
                     >
                       {label}
                     </button>
@@ -345,7 +351,7 @@ export default function SettingsPage() {
               <>
                 {agentStatus?.paused && (
                   <div className="mb-4 flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between"
-                    style={{ borderColor: "rgba(255,45,45,0.45)", background: "rgba(255,45,45,0.06)" }} role="status">
+                    style={{ borderColor: "rgba(225,29,46,0.45)", background: "rgba(225,29,46,0.06)" }} role="status">
                     <div className="flex items-start gap-3 text-[13.5px] text-secondary">
                       <ShieldAlert size={18} className="mt-0.5 shrink-0 text-red" />
                       <span>
@@ -371,7 +377,7 @@ export default function SettingsPage() {
                     <button key={value} type="button" disabled={busy === "agent"} aria-pressed={agent.autonomy === value}
                       onClick={() => agent.autonomy !== value && run("agent", () => setAgentSettings({ autonomy: value }), `Your agent is now: ${label}.`)}
                       className="rounded-md border p-4 text-left transition-colors"
-                      style={agent.autonomy === value ? { borderColor: "#FF2D2D", background: "rgba(255,45,45,0.08)" } : { borderColor: "#2A2A3A" }}>
+                      style={agent.autonomy === value ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.08)" } : { borderColor: "#d4d4d8" }}>
                       <div className="font-display text-[15px] font-semibold text-primary">{label}</div>
                       <div className="mt-1 text-[12.5px] leading-relaxed text-secondary">{text}</div>
                     </button>
@@ -379,7 +385,7 @@ export default function SettingsPage() {
                 </div>
                 <label className="mt-4 flex items-center gap-3 text-[13.5px] text-secondary">
                   <input type="checkbox" checked={agent.digest_enabled} disabled={busy === "agent"}
-                    onChange={(e) => run("agent", () => setAgentSettings({ digest_enabled: e.target.checked }))} className="h-4 w-4 accent-[#FF2D2D]" />
+                    onChange={(e) => run("agent", () => setAgentSettings({ digest_enabled: e.target.checked }))} className="h-4 w-4 accent-[#e11d2e]" />
                   Email me a daily digest of what my agent did
                 </label>
                 <p className="mt-3 text-[12.5px] text-muted">
@@ -436,7 +442,7 @@ export default function SettingsPage() {
                     <span className="flex items-center gap-3">
                       <label className="flex items-center gap-2 text-secondary">
                         <input type="checkbox" checked={f.shareable} onChange={(e) => run(`f-${f.id}`, () => updateMyFile(f.id, { shareable: e.target.checked }))}
-                          className="h-4 w-4 accent-[#FF2D2D]" />
+                          className="h-4 w-4 accent-[#e11d2e]" />
                         OK to send
                       </label>
                       <button type="button" onClick={() => window.confirm(`Delete ${f.filename}?`) && run(`fd-${f.id}`, () => deleteMyFile(f.id), "File deleted.")}
@@ -464,7 +470,7 @@ export default function SettingsPage() {
                       disabled={busy === "policy"}
                       onClick={() => changeMode(value)}
                       className="rounded-md border p-4 text-left transition-colors"
-                      style={policy.mode === value ? { borderColor: "#FF2D2D", background: "rgba(255,45,45,0.08)" } : { borderColor: "#2A2A3A" }}
+                      style={policy.mode === value ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.08)" } : { borderColor: "#d4d4d8" }}
                       aria-pressed={policy.mode === value}
                     >
                       <div className="font-display text-[15px] font-semibold text-primary">{label}</div>
@@ -563,12 +569,12 @@ export default function SettingsPage() {
             )}
           </Section>
 
-          <section className="rounded-lg border p-5 sm:p-6" style={{ borderColor: "rgba(255,45,45,0.35)" }}>
+          <section className="rounded-lg border p-5 sm:p-6" style={{ borderColor: "rgba(225,29,46,0.35)" }}>
             <h2 className="m-0 font-display text-[16px] font-semibold text-primary">Delete my account and data</h2>
             <p className="mt-2 text-[13.5px] text-secondary">
               Revokes FactFlow&apos;s access to your Gmail and deletes your checks, mail history, files, contacts and settings.
             </p>
-            <button type="button" onClick={removeAccount} className="btn-ghost mt-3 !py-2 !text-[13px]" style={{ borderColor: "rgba(255,45,45,0.5)", color: "#FF6B6B" }}>
+            <button type="button" onClick={removeAccount} className="btn-ghost mt-3 !py-2 !text-[13px]" style={{ borderColor: "rgba(225,29,46,0.5)", color: "#FF6B6B" }}>
               <Trash2 size={14} /> Delete my account
             </button>
           </section>

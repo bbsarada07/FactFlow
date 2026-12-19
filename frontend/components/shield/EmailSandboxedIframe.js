@@ -28,7 +28,7 @@ export default function EmailSandboxedIframe({ htmlContent, fallbackText }) {
       font-size: 14px;
       line-height: 1.5;
       color: #E2E8F0;
-      background-color: #0d0d12;
+      background-color: #fafafa;
       word-break: break-word;
     }
     a { color: #6EA2FF; pointer-events: none; text-decoration: underline; }

@@ -16,3 +16,14 @@ export const SERVER_API_URL = BACKEND_URL;
 
 /** Public site URL, used for canonical and Open Graph links. Falls back to the request host. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+
+/** Firebase web app settings (public by design: access is controlled by Firebase Auth and firestore.rules). */
+export const FIREBASE_CONFIG = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "",
+};
+
+/** Without these settings the site falls back to Google sign-in through the backend. */
+export const FIREBASE_ENABLED = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);

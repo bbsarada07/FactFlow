@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "clsx": "2.1.1",
+    "firebase": "13.5.1",
     "framer-motion": "11.18.2",
     "html2canvas": "1.4.1",
     "lucide-react": "0.395.0",

@@ -27,7 +27,7 @@ function StatusIcon({ status }) {
         animate={{ scale: [0, 1.25, 1] }}
         transition={{ duration: 0.45, ease: "easeOut" }}
         className="flex h-5 w-5 items-center justify-center rounded-full"
-        style={{ background: "rgba(0,230,118,0.15)", border: "1px solid rgba(0,230,118,0.5)" }}
+        style={{ background: "rgba(22,163,74,0.15)", border: "1px solid rgba(22,163,74,0.5)" }}
       >
         <Check size={12} strokeWidth={3} className="text-green" />
       </motion.span>
@@ -37,7 +37,7 @@ function StatusIcon({ status }) {
     return (
       <span
         className="flex h-5 w-5 items-center justify-center rounded-full"
-        style={{ background: "rgba(255,45,45,0.15)", border: "1px solid rgba(255,45,45,0.5)" }}
+        style={{ background: "rgba(225,29,46,0.15)", border: "1px solid rgba(225,29,46,0.5)" }}
       >
         <X size={12} strokeWidth={3} className="text-red" />
       </span>
@@ -61,8 +61,8 @@ function ModelTag({ tier, model }) {
       className="mono shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-medium tracking-[1px]"
       style={
         ultra
-          ? { background: "#FF2D2D", color: "#fff" }
-          : { background: "rgba(41,121,255,0.14)", color: "#6EA2FF", border: "1px solid rgba(41,121,255,0.35)" }
+          ? { background: "#e11d2e", color: "#fff" }
+          : { background: "rgba(37,99,235,0.14)", color: "#6EA2FF", border: "1px solid rgba(37,99,235,0.35)" }
       }
     >
       {ultra ? "⚡ULTRA" : "NANO"}
@@ -82,8 +82,8 @@ function AgentRow({ agent, i }) {
       transition={{ duration: 0.4, delay: i * 0.1, ease: EASE }}
       className="relative overflow-hidden rounded-md px-3 py-3 sm:px-4"
       style={{
-        border: `1px solid ${ultra ? "rgba(255,45,45,0.3)" : running ? "var(--border-active)" : "transparent"}`,
-        background: ultra ? "rgba(255,45,45,0.03)" : running ? "var(--bg-hover)" : "transparent",
+        border: `1px solid ${ultra ? "rgba(225,29,46,0.3)" : running ? "var(--border-active)" : "transparent"}`,
+        background: ultra ? "rgba(225,29,46,0.03)" : running ? "var(--bg-hover)" : "transparent",
       }}
     >
       {running && <span className="scanline" />}
@@ -150,7 +150,7 @@ export default function AgentProgress({ agents, progress, elapsedMs, phase }) {
     >
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <span className="mono flex items-center gap-2 text-[12px] font-medium tracking-[2px]" style={{ color: done ? "#00E676" : "#FF2D2D" }}>
+          <span className="mono flex items-center gap-2 text-[12px] font-medium tracking-[2px]" style={{ color: done ? "#16a34a" : "#e11d2e" }}>
             {!done && !failed && <span className="live-dot" />}
             {done ? "ANALYSIS COMPLETE" : failed ? "ANALYSIS HALTED" : "ANALYZING CLAIM"}
           </span>
@@ -160,7 +160,7 @@ export default function AgentProgress({ agents, progress, elapsedMs, phase }) {
         <div className="relative mb-5 h-[2px] w-full rounded-full bg-subtle">
           <motion.div
             className="absolute inset-y-0 left-0 rounded-full"
-            style={{ background: "linear-gradient(90deg, #FF2D2D, #2979FF, #00E676)" }}
+            style={{ background: "linear-gradient(90deg, #e11d2e, #2563eb, #16a34a)" }}
             initial={{ width: 0 }}
             animate={{ width: `${Math.max(progress, 2)}%` }}
             transition={{ duration: 0.6, ease: EASE }}
@@ -168,7 +168,7 @@ export default function AgentProgress({ agents, progress, elapsedMs, phase }) {
             {!done && (
               <span
                 className="absolute -right-1 -top-[3px] h-2 w-2 rounded-full bg-white"
-                style={{ boxShadow: "0 0 12px 3px rgba(255,255,255,0.8), 0 0 24px 6px rgba(41,121,255,0.6)" }}
+                style={{ boxShadow: "0 0 12px 3px rgba(255,255,255,0.8), 0 0 24px 6px rgba(37,99,235,0.6)" }}
               />
             )}
           </motion.div>

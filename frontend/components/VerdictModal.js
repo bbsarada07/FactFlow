@@ -34,7 +34,7 @@ export default function VerdictModal({ requestId, onClose }) {
       {requestId && (
         <motion.div
           className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto px-3 py-16 sm:px-6"
-          style={{ background: "rgba(4,4,7,0.78)", backdropFilter: "blur(10px)" }}
+          style={{ background: "rgba(9,9,11,0.45)", backdropFilter: "blur(10px)" }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

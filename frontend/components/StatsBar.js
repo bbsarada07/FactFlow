@@ -3,7 +3,7 @@ import CountUp from "react-countup";
 function Stat({ value, suffix = "", label, sub }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-2 py-4 text-center sm:py-5">
-      <div className="font-display text-[28px] font-bold leading-none text-red sm:text-[40px]" style={{ textShadow: "0 0 30px rgba(255,45,45,0.35)" }}>
+      <div className="font-display text-[28px] font-bold leading-none text-red sm:text-[40px]" style={{ textShadow: "0 0 30px rgba(225,29,46,0.35)" }}>
         {value == null ? "—" : <CountUp end={value} duration={1.6} separator="," preserveValue />}
         {value != null && suffix}
       </div>

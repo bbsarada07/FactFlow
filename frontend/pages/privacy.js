@@ -32,8 +32,10 @@ export default function PrivacyPage() {
         <Section title="What we collect">
           <ul className="m-0 flex list-disc flex-col gap-2 pl-5">
             <li>
-              <strong className="text-primary">Your Google account basics</strong> when you sign in: your Google account ID,
-              email address, name and profile picture.
+              <strong className="text-primary">Your account basics</strong> when you sign in: your email address, name, and
+              with Google your account ID and profile picture. Sign-in runs on Google Firebase, which keeps your email,
+              name, interface language and, if you choose one, your password in protected form. FactFlow never sees your
+              password.
             </li>
             <li>
               <strong className="text-primary">What you ask FactFlow to check</strong>: the claim text (with phone numbers,

@@ -23,7 +23,7 @@ export default function IncidentsPage() {
       <Head>
         <title>Incident Library — FactFlow</title>
       </Head>
-      <header className="relative overflow-hidden" style={{ background: "radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255,45,45,0.06), transparent)" }}>
+      <header className="relative overflow-hidden" style={{ background: "radial-gradient(ellipse 70% 100% at 50% 0%, rgba(225,29,46,0.06), transparent)" }}>
         <div className="mx-auto max-w-4xl px-4 pb-12 pt-20 text-center sm:pt-24">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -63,7 +63,7 @@ export default function IncidentsPage() {
 
       <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 pb-24">
         {error && (
-          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(255,45,45,0.06)", border: "1px solid rgba(255,45,45,0.3)" }}>
+          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(225,29,46,0.06)", border: "1px solid rgba(225,29,46,0.3)" }}>
             {error}
           </div>
         )}
