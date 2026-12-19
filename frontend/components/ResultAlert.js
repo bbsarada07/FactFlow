@@ -20,7 +20,7 @@ export default function ResultAlert({ id, label, verdict }) {
       }`}
     >
       <AlertTriangle size={18} aria-hidden="true" className={danger ? "animate-pulse" : ""} />
-      <span className="min-w-0 flex-1">{t(key)}</span>
+      <span className="min-w-[200px] flex-1">{t(key)}</span>
       <button
         type="button"
         onClick={() => speak(t(key), lang)}

@@ -100,12 +100,13 @@ export default function ShieldBenchmarkPage() {
 
   // Prepare chart data from per_category
   const chartData = latestRun?.per_category
-    ? Object.entries(latestRun.per_category).map(([key, val]) => ({
-        name: CATEGORY_NAMES[key] || key,
-        detected: val.detected || 0,
-        missed: (val.total || 0) - (val.detected || 0),
-        rate: val.rate || 0,
-      }))
+    ? Object.entries(latestRun.per_category)
+        .filter(([, val]) => val.attacks > 0) // normal emails have nothing to detect; they are in the false-positive figure
+        .map(([key, val]) => ({
+          name: CATEGORY_NAMES[key] || key,
+          detected: val.tp || 0,
+          missed: val.attacks - (val.tp || 0),
+        }))
     : [];
 
   const cm = latestRun?.confusion_matrix || { TP: 0, FP: 0, TN: 0, FN: 0 };
