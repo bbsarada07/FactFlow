@@ -2,6 +2,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { postAuth, waitForBackend } from "@/lib/auth";
+import { tx } from "@/lib/i18n";
 
 const input = "w-full rounded-xl border border-active bg-white px-3.5 py-2.5 text-[15px] text-primary outline-none transition-colors placeholder:text-muted focus:border-primary";
 const textButton = "text-[13.5px] font-medium text-primary underline-offset-4 hover:underline disabled:opacity-50";
@@ -82,43 +83,38 @@ export default function EmailSignIn({ codes, passwords, firebase, onFirebase, on
       }
       const token = mode === "verify" ? await f.verifiedIdToken() : await f.passwordIdToken(email.trim(), password);
       if (token) return void (await onFirebase(token));
-      if (mode === "verify") onError("That address is not verified yet. Open the link in the email, then press the button again.");
+      if (mode === "verify") onError(tx("That address is not verified yet. Open the link in the email, then press the button again."));
       setMode("verify");
     });
   };
 
   const button = {
-    code: "Email me a code",
-    "enter-code": "Sign in",
-    password: "Sign in",
-    create: "Create account",
-    verify: "I opened the link",
+    code: tx("Email me a code"),
+    "enter-code": tx("Sign in"),
+    password: tx("Sign in"),
+    create: tx("Create account"),
+    verify: tx("I opened the link"),
   }[mode];
 
   return (
     <form onSubmit={submit} className="space-y-3.5" noValidate={false}>
       {mode === "enter-code" && (
         <>
-          <p className="text-[14px] leading-relaxed text-secondary">
-            We sent a 6-digit code to <strong className="font-semibold text-primary">{email}</strong>. It works for 10 minutes.
-          </p>
-          <Field id="login-code" label="Code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" title="6 digits" autoFocus />
+          <p className="text-[14px] leading-relaxed text-secondary">{tx("We sent a 6-digit code to")}{" "}<strong className="font-semibold text-primary">{email}</strong>{tx(". It works for 10 minutes.")}</p>
+          <Field id="login-code" label={tx("Code")} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" title={tx("6 digits")} autoFocus />
         </>
       )}
       {mode === "verify" && (
-        <p className="text-[14px] leading-relaxed text-secondary">
-          We sent a link to <strong className="font-semibold text-primary">{email}</strong>. Open it to verify your address, then come back
-          here. If it is not in your inbox, check spam.
-        </p>
+        <p className="text-[14px] leading-relaxed text-secondary">{tx("We sent a link to")}{" "}<strong className="font-semibold text-primary">{email}</strong>{tx(". Open it to verify your address, then come back here. If it is not in your inbox, check spam.")}</p>
       )}
-      {mode === "create" && <Field id="login-name" label="Your name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={200} />}
+      {mode === "create" && <Field id="login-name" label={tx("Your name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={200} />}
       {["code", "password", "create"].includes(mode) && (
-        <Field id="login-email" label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" maxLength={320} />
+        <Field id="login-email" label={tx("Email")} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder={tx("you@example.com")} maxLength={320} />
       )}
       {["password", "create"].includes(mode) && (
         <Field
           id="login-password"
-          label={mode === "create" ? "Password (at least 8 characters)" : "Password"}
+          label={mode === "create" ? tx("Password (at least 8 characters)") : "Password"}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -133,10 +129,10 @@ export default function EmailSignIn({ codes, passwords, firebase, onFirebase, on
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        {mode === "code" && passwords && <button type="button" className={textButton} onClick={() => go("password")}>Use a password instead</button>}
+        {mode === "code" && passwords && <button type="button" className={textButton} onClick={() => go("password")}>{tx("Use a password instead")}</button>}
         {mode === "password" && (
           <>
-            <button type="button" className={textButton} onClick={() => go("create")}>Create an account</button>
+            <button type="button" className={textButton} onClick={() => go("create")}>{tx("Create an account")}</button>
             <button
               type="button"
               className={textButton}
@@ -145,21 +141,20 @@ export default function EmailSignIn({ codes, passwords, firebase, onFirebase, on
                 run(async () => {
                   if (!email.trim()) throw new Error("Enter your email above first, then press this again.");
                   await (await firebase()).resetPassword(email.trim());
-                  onNotice("If that address has an account, a link to set a new password is on its way.");
+                  onNotice(tx("If that address has an account, a link to set a new password is on its way."));
                 })
               }
             >
-              Forgot password?
-            </button>
-            {codes && <button type="button" className={textButton} onClick={() => go("code")}>Email me a code instead</button>}
+{tx("Forgot password?")}
+</button>
+            {codes && <button type="button" className={textButton} onClick={() => go("code")}>{tx("Email me a code instead")}</button>}
           </>
         )}
-        {mode === "create" && <button type="button" className={textButton} onClick={() => go("password")}>I already have an account</button>}
+        {mode === "create" && <button type="button" className={textButton} onClick={() => go("password")}>{tx("I already have an account")}</button>}
         {(mode === "enter-code" || mode === "verify") && (
           <>
             <button type="button" className={`${textButton} inline-flex items-center gap-1`} onClick={() => go(mode === "verify" ? "password" : "code")}>
-              <ArrowLeft size={14} aria-hidden="true" /> Use another email
-            </button>
+              <ArrowLeft size={14} aria-hidden="true" />{" "}{tx("Use another email")}</button>
             <button
               type="button"
               className={textButton}
@@ -170,11 +165,11 @@ export default function EmailSignIn({ codes, passwords, firebase, onFirebase, on
                   : run(async () => {
                       await (await firebase()).resendVerification();
                       setWait(60);
-                      onNotice("A new link is on its way.");
+                      onNotice(tx("A new link is on its way."));
                     })
               }
             >
-              {wait > 0 ? `Send again in ${wait}s` : "Send again"}
+              {wait > 0 ? `Send again in ${wait}s` : tx("Send again")}
             </button>
           </>
         )}

@@ -103,8 +103,71 @@ def set_session_cookies(response: Response, token: str, csrf: str) -> None:
 
 
 def clear_session_cookies(response: Response) -> None:
-    for name in (SESSION_COOKIE, CSRF_COOKIE):
+    for name in (SESSION_COOKIE, CSRF_COOKIE, "ff_accounts"):
         response.delete_cookie(name, path="/", secure=cookie_secure(), samesite="lax")
+
+
+# ------------------------------------------------------------------------- several accounts, one browser
+# Like Google's account switcher: the active session is ff_session; the sessions of the other accounts signed in on this
+# browser sit in ff_accounts (HttpOnly, comma-separated session tokens). Only tokens that still match a live session in
+# the database count, so a stale or forged entry is simply ignored.
+ACCOUNTS_COOKIE = "ff_accounts"
+MAX_ACCOUNTS = 5
+
+
+def other_tokens(request: Request) -> list[str]:
+    raw = request.cookies.get(ACCOUNTS_COOKIE, "")
+    return [t for t in raw.split(",") if 20 <= len(t) <= 100 and t.replace("-", "").replace("_", "").isalnum()][: MAX_ACCOUNTS]
+
+
+async def session_for(token: str) -> tuple[UserSession, User] | None:
+    """The live session for a cookie value, with its user; None when unknown or expired."""
+    async with connection.session_factory()() as s:
+        row = await s.get(UserSession, _sha(token))
+        if row is None or _aware(row.expires_at) <= utcnow():
+            return None
+        user = await s.get(User, row.user_id)
+        return (row, user) if user is not None else None
+
+
+async def live_others(request: Request, active_user_id: str | None) -> list[tuple[str, User]]:
+    """The other accounts signed in on this browser: (token, user), one per user, never the active one."""
+    out, seen = [], {active_user_id}
+    for token in other_tokens(request):
+        found = await session_for(token)
+        if found and found[1].id not in seen:
+            seen.add(found[1].id)
+            out.append((token, found[1]))
+    return out
+
+
+def set_accounts_cookie(response: Response, tokens: list[str]) -> None:
+    if tokens:
+        response.set_cookie(ACCOUNTS_COOKIE, ",".join(tokens[: MAX_ACCOUNTS - 1]), max_age=settings.SESSION_DAYS * 86400,
+                            httponly=True, secure=cookie_secure(), samesite="lax", path="/")
+    else:
+        response.delete_cookie(ACCOUNTS_COOKIE, path="/", secure=cookie_secure(), samesite="lax")
+
+
+async def keep_previous(request: Request, response: Response, new_user_id: str) -> None:
+    """After a sign-in: the account that was active stays signed in as another account (unless it is the same person,
+    whose old session is simply replaced)."""
+    tokens: list[str] = []
+    current = request.cookies.get(SESSION_COOKIE)
+    found = await session_for(current) if current else None
+    if found:
+        if found[1].id == new_user_id:
+            await end_session(found[0].id)
+        else:
+            tokens.append(current)
+    tokens += [t for t, u in await live_others(request, new_user_id) if t not in tokens]
+    seen, unique = set(), []
+    for t in tokens:
+        f = await session_for(t)
+        if f and f[1].id not in seen and f[1].id != new_user_id:
+            seen.add(f[1].id)
+            unique.append(t)
+    set_accounts_cookie(response, unique)
 
 
 async def end_session(session_id: str) -> None:

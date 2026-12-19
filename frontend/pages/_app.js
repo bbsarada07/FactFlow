@@ -10,7 +10,7 @@ import Assistant from "@/components/Assistant";
 import DemoGuide from "@/components/DemoGuide";
 import Onboarding from "@/components/Onboarding";
 import { AuthProvider } from "@/lib/auth";
-import { LanguageProvider } from "@/lib/i18n";
+import { LanguageKeyed, LanguageProvider } from "@/lib/i18n";
 import { EASE } from "@/lib/theme";
 import { ConfigProvider } from "@/lib/useConfig";
 import "@/styles/globals.css";
@@ -35,9 +35,11 @@ export default function App({ Component, pageProps }) {
           transition={{ duration: 0.4, ease: EASE }}
           style={{ paddingTop: "var(--nav-height)" }}
         >
-          <AuthGate>
-            <Component {...pageProps} />
-          </AuthGate>
+          <LanguageKeyed>
+            <AuthGate>
+              <Component {...pageProps} />
+            </AuthGate>
+          </LanguageKeyed>
         </motion.main>
       </AnimatePresence>
       <Footer />

@@ -2,14 +2,15 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Minus, X } from "lucide-react";
 
 import { EASE, formatClock } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 export const AGENT_DEFAULTS = [
   { index: 0, name: "ORCHESTRATOR", tier: "NANO", role: "Routes and controls" },
-  { index: 1, name: "INTAKE & TRIAGE", tier: "NANO", role: "Extracts core claim" },
-  { index: 2, name: "SOURCE TRACER", tier: "NANO", role: "Finds evidence" },
-  { index: 3, name: "DEEP REASONING", tier: "ULTRA", role: "Multi-hop analysis" },
+  { index: 1, name: "Intake & triage", tier: "NANO", role: "Extracts core claim" },
+  { index: 2, name: "Source tracer", tier: "NANO", role: "Finds evidence" },
+  { index: 3, name: "Deep reasoning", tier: "ULTRA", role: "Multi-hop analysis" },
   { index: 4, name: "EXPLAINER", tier: "NANO", role: "Translates verdict" },
-  { index: 5, name: "HARM ASSESSOR", tier: "NANO", role: "Risk classification" },
+  { index: 5, name: "Harm assessor", tier: "NANO", role: "Risk classification" },
 ].map((a) => ({ ...a, status: "waiting", preview: "", model: null, ms: 0 }));
 
 function StatusIcon({ status }) {
@@ -57,8 +58,8 @@ function ModelTag({ tier, model }) {
   const ultra = tier === "ULTRA";
   return (
     <span
-      title={model || (ultra ? "Deep model" : "Fast model")}
-      className="mono shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-medium tracking-[1px]"
+      title={model || (ultra ? tx("Deep model") : tx("Fast model"))}
+      className="mono shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-medium"
       style={
         ultra
           ? { background: "#e11d2e", color: "#fff" }
@@ -91,7 +92,7 @@ function AgentRow({ agent, i }) {
         <StatusIcon status={agent.status} />
         <span className="mono w-3 text-[12px] text-muted">{agent.index}</span>
         <span
-          className="w-[132px] shrink-0 font-display text-[13px] font-semibold tracking-[0.5px] sm:w-[150px]"
+          className="w-[132px] shrink-0 font-display text-[13px] font-semibold sm:w-[150px]"
           style={{ color: dim ? "var(--text-muted)" : "var(--text-primary)" }}
         >
           {agent.name}
@@ -107,7 +108,7 @@ function AgentRow({ agent, i }) {
                 exit={{ opacity: 0 }}
                 className="flex min-w-0 items-center gap-2"
               >
-                <span className="mono shrink-0 text-[11px] tracking-[1px] text-red">PROCESSING</span>
+                <span className="mono shrink-0 text-[11px] text-red">{tx("PROCESSING")}</span>
                 <span className="truncate text-[12.5px] text-secondary">{agent.preview}</span>
               </motion.div>
             ) : agent.preview ? (
@@ -150,7 +151,7 @@ export default function AgentProgress({ agents, progress, elapsedMs, phase }) {
     >
       <div className="p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">
-          <span className="mono flex items-center gap-2 text-[12px] font-medium tracking-[2px]" style={{ color: done ? "#16a34a" : "#e11d2e" }}>
+          <span className="mono flex items-center gap-2 text-[12px] font-medium" style={{ color: done ? "#16a34a" : "#e11d2e" }}>
             {!done && !failed && <span className="live-dot" />}
             {done ? "ANALYSIS COMPLETE" : failed ? "ANALYSIS HALTED" : "ANALYZING CLAIM"}
           </span>

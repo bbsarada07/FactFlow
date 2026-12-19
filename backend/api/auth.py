@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 login_limiter = RateLimiter(30, noun="sign-in attempts")
 code_limiter = RateLimiter(5, noun="sign-in codes", window=3600)  # emails to one address
 code_total_limiter = RateLimiter(100, noun="sign-in codes", window=3600)  # all addresses: protects the mailbox
+switch_limiter = RateLimiter(30, noun="account switches")
 
 
 def _to_login(error: str) -> RedirectResponse:
@@ -57,6 +58,7 @@ async def google_callback(request: Request, code: str | None = Query(None, max_l
     token, csrf = await auth.create_session(user.id, request.headers.get("user-agent"))
     await shield_runtime.audit().append(f"user:{user.email}", "signed_in", {"via": "google"}, user_id=user.id)
     resp = RedirectResponse(next_path, status_code=status.HTTP_303_SEE_OTHER)
+    await auth.keep_previous(request, resp, user.id)
     resp.delete_cookie(google_login.STATE_COOKIE, path="/api/auth")
     auth.set_session_cookies(resp, token, csrf)
     return resp
@@ -94,6 +96,7 @@ async def _start_session(request: Request, identity: google_login.GoogleIdentity
     token, csrf = await auth.create_session(user.id, request.headers.get("user-agent"))
     await shield_runtime.audit().append(f"user:{user.email}", "signed_in", {"via": via}, user_id=user.id)
     resp = JSONResponse({"user": user.to_dict(), "csrf_token": csrf})
+    await auth.keep_previous(request, resp, user.id)
     auth.set_session_cookies(resp, token, csrf)
     return resp
 
@@ -153,21 +156,68 @@ async def me(request: Request):
     return {"user": row.to_dict(), "csrf_token": user.csrf_token, "via": user.via}
 
 
-@router.post("/logout")
-async def logout(user: CurrentUser = Depends(auth.session_user)):
-    """End this browser's session."""
-    await auth.end_session(user.session_id)
-    await shield_runtime.audit().append(user.actor, "signed_out", {}, user_id=user.id)
-    resp = JSONResponse({"signed_out": True})
-    auth.clear_session_cookies(resp)
+async def _next_account_or_out(request: Request, user: CurrentUser, body: dict) -> JSONResponse:
+    """After signing one account out: carry on as the next account signed in on this browser, if any."""
+    others = await auth.live_others(request, user.id)
+    if not others:
+        resp = JSONResponse(body)
+        auth.clear_session_cookies(resp)
+        return resp
+    token, nxt = others[0]
+    row, _ = await auth.session_for(token)
+    resp = JSONResponse({**body, "switched_to": nxt.to_dict(), "csrf_token": row.csrf_token})
+    auth.set_session_cookies(resp, token, row.csrf_token)
+    auth.set_accounts_cookie(resp, [t for t, _ in others[1:]])
     return resp
 
 
+@router.post("/logout")
+async def logout(request: Request, user: CurrentUser = Depends(auth.session_user)):
+    """End this browser's session for the active account; another signed-in account becomes active."""
+    await auth.end_session(user.session_id)
+    await shield_runtime.audit().append(user.actor, "signed_out", {}, user_id=user.id)
+    return await _next_account_or_out(request, user, {"signed_out": True})
+
+
 @router.post("/logout-everywhere")
-async def logout_everywhere(user: CurrentUser = Depends(auth.session_user)):
-    """End every session of this user (all browsers)."""
+async def logout_everywhere(request: Request, user: CurrentUser = Depends(auth.session_user)):
+    """End every session of this user (all browsers). Other accounts on this browser stay signed in."""
     await auth.end_all_sessions(user.id)
     await shield_runtime.audit().append(user.actor, "signed_out_everywhere", {}, user_id=user.id)
-    resp = JSONResponse({"signed_out": True})
-    auth.clear_session_cookies(resp)
+    return await _next_account_or_out(request, user, {"signed_out": True})
+
+
+@router.get("/accounts")
+async def accounts(request: Request, user: CurrentUser = Depends(auth.session_user)):
+    """Every account signed in on this browser, the active one first. No tokens or secrets are returned."""
+    from database import connection
+    from database.models import User
+
+    async with connection.session_factory()() as s:
+        me_row = await s.get(User, user.id)
+    others = await auth.live_others(request, user.id)
+    pick = lambda u, active: {"id": u.id, "name": u.name, "email": u.email, "picture_url": u.picture_url, "role": u.role, "active": active}
+    return {"accounts": [pick(me_row, True)] + [pick(u, False) for _, u in others], "max": auth.MAX_ACCOUNTS}
+
+
+class SwitchTo(BaseModel):
+    user_id: str = Field(min_length=1, max_length=64)
+
+
+@router.post("/switch")
+async def switch_account(body: SwitchTo, request: Request, user: CurrentUser = Depends(auth.session_user)):
+    """Make another account that is signed in on this browser the active one, without signing anything out."""
+    switch_limiter.check(user.id)
+    others = await auth.live_others(request, user.id)
+    match = next(((t, u) for t, u in others if u.id == body.user_id), None)
+    if match is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "That account is not signed in on this browser.")
+    token, target = match
+    row, _ = await auth.session_for(token)
+    current = request.cookies.get(auth.SESSION_COOKIE)
+    rest = [current] + [t for t, u in others if u.id != target.id]
+    await shield_runtime.audit().append(user.actor, "switched_account", {"to": target.email}, user_id=user.id)
+    resp = JSONResponse({"user": target.to_dict(), "csrf_token": row.csrf_token})
+    auth.set_session_cookies(resp, token, row.csrf_token)
+    auth.set_accounts_cookie(resp, rest)
     return resp

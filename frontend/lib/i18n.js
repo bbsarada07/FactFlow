@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { FIREBASE_ENABLED } from "@/lib/config";
+import { PHRASES } from "@/lib/phrases";
 import { STRINGS } from "@/lib/strings";
 
 /** Interface languages. Fact-check and WhatsApp replies have their own language handling (backend). */
@@ -19,6 +20,26 @@ function fill(text, vars) {
   return text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] !== undefined ? String(vars[name]) : m));
 }
 
+// The language being shown, for tx() (set by LanguageProvider before its children draw).
+let current = "en";
+
+/** The interface language now (for lists built once per language). */
+export const uiLang = () => current;
+
+/** Translate an English interface sentence written in the code, e.g. tx("Run Demo Emails"), through the phrase book
+ * (lib/phrases.js). Pages are redrawn when the language changes (see LanguageKeyed), so tx() needs no hook. */
+export function tx(text, vars) {
+  const entry = current === "en" ? null : PHRASES[text];
+  return fill((entry && entry[current]) || text, vars);
+}
+
+/** A word that comes from data (a status, a mode, a badge): "needs_reconnect" -> "Needs reconnect", translated when the
+ * phrase book has it, else shown in English. */
+export function txWord(value) {
+  const words = String(value ?? "").replace(/_/g, " ").trim().toLowerCase();
+  return tx(words.charAt(0).toUpperCase() + words.slice(1));
+}
+
 export function translate(lang, key, vars) {
   const entry = STRINGS[key];
   if (!entry) return key;
@@ -27,6 +48,7 @@ export function translate(lang, key, vars) {
 
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState("en");
+  current = lang;
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;
@@ -55,6 +77,12 @@ export function LanguageProvider({ children }) {
 }
 
 export const useLang = () => useContext(LangContext);
+
+/** Redraws its children when the language changes, so text from tx() switches too. */
+export function LanguageKeyed({ children }) {
+  const { lang } = useContext(LangContext);
+  return <Fragment key={lang}>{children}</Fragment>;
+}
 export const useT = () => useContext(LangContext).t;
 
 /** The language switch (navbar and settings). */

@@ -32,6 +32,7 @@ import ConfidenceRing from "@/components/ConfidenceRing";
 import ConfidenceBand from "@/components/ConfidenceBand";
 import HarmBadge from "@/components/HarmBadge";
 import AgentProgress, { AGENT_DEFAULTS } from "@/components/AgentProgress";
+import { tx } from "@/lib/i18n";
 import {
   getInboxEmail,
   rememberCheck,
@@ -48,28 +49,28 @@ function adviceFor(report) {
   const c = report?.components || {};
   const steps = [];
   if (label === "SAFE") {
-    steps.push("No warning signs were found. Still, never share an OTP, PIN or password with anyone who asks.");
+    steps.push(tx("No warning signs were found. Still, never share an OTP, PIN or password with anyone who asks."));
     return steps;
   }
   if (c.injection?.score >= 50 || c.hidden_content?.findings?.some((f) => f.instruction_like)) {
-    steps.push("Do not ask an AI assistant to summarise, reply to or act on this email: it contains hidden orders aimed at the assistant.");
+    steps.push(tx("Do not ask an AI assistant to summarise, reply to or act on this email: it contains hidden orders aimed at the assistant."));
   }
   if (c.links?.items?.some((l) => l.severity)) {
-    steps.push("Do not open the links or scan any QR code in this message. Type the official website address yourself instead.");
+    steps.push(tx("Do not open the links or scan any QR code in this message. Type the official website address yourself instead."));
   }
   if (c.authenticity?.lookalikes?.length || c.authenticity?.display_name_impersonation) {
-    steps.push("The sender is pretending to be someone else. Contact the organisation through its official app or phone number, not through this email.");
+    steps.push(tx("The sender is pretending to be someone else. Contact the organisation through its official app or phone number, not through this email."));
   }
   if (c.scam?.detectors?.length) {
-    steps.push("This matches a known fraud pattern. Do not pay, share bank or card details, or install any app it asks for.");
+    steps.push(tx("This matches a known fraud pattern. Do not pay, share bank or card details, or install any app it asks for."));
   }
   if (report?.message?.attachments?.length) {
-    steps.push("Do not open the attachments.");
+    steps.push(tx("Do not open the attachments."));
   }
   steps.push(
     label === "DANGEROUS"
-      ? "Delete the email or mark it as phishing. If you already paid or shared details, call the cyber fraud helpline at once."
-      : "Treat this email with care and verify it through another channel before doing anything it asks."
+      ? tx("Delete the email or mark it as phishing. If you already paid or shared details, call the cyber fraud helpline at once.")
+      : tx("Treat this email with care and verify it through another channel before doing anything it asks.")
   );
   return steps;
 }
@@ -101,7 +102,7 @@ export default function EmailTrustReportPage() {
       if (res.status === "processing") {
         setStreamActive(true);
       } else if (res.status === "failed" || !res.verdict) {
-        setError(res.error || "The analysis of this message failed.");
+        setError(res.error || tx("The analysis of this message failed."));
         setStreamActive(false);
       } else {
         setReport(res.verdict);
@@ -110,7 +111,7 @@ export default function EmailTrustReportPage() {
     } catch (err) {
       console.error("Error fetching verdict:", err);
       setErrorStatus(err.status || null);
-      setError(err.message || "Failed to load email trust report.");
+      setError(err.message || tx("Failed to load email trust report."));
     } finally {
       setLoading(false);
     }
@@ -181,7 +182,7 @@ export default function EmailTrustReportPage() {
     if (!text) return;
     navigator.clipboard.writeText(text);
     setCopiedWhatsapp(true);
-    toast.success("WhatsApp warning copied to clipboard!");
+    toast.success(tx("WhatsApp warning copied to clipboard!"));
     setTimeout(() => setCopiedWhatsapp(false), 2000);
   };
 
@@ -212,7 +213,7 @@ export default function EmailTrustReportPage() {
             className="btn-ghost !py-1.5 !px-3 !text-[12px] flex items-center gap-1.5"
           >
             <ArrowLeft size={13} />
-            <span>Back to Inbox</span>
+            <span>{tx("Back to Inbox")}</span>
           </Link>
 
           <span className="mono text-[11px] text-muted">
@@ -240,13 +241,13 @@ export default function EmailTrustReportPage() {
               <ShieldAlert size={36} className="text-red mx-auto mb-3" />
             )}
             <h3 className="font-display text-[18px] font-bold text-primary">
-              {errorStatus === 401 ? "Sign in to open this report" : errorStatus === 404 ? "Report not found" : "Report Generation Error"}
+              {errorStatus === 401 ? tx("Sign in to open this report") : errorStatus === 404 ? tx("Report not found") : tx("Report Generation Error")}
             </h3>
             <p className="mt-2 text-[13px] text-secondary max-w-md mx-auto">
               {errorStatus === 401
-                ? "Your session has ended. Each report is visible only to the account that ran the check."
+                ? tx("Your session has ended. Each report is visible only to the account that ran the check.")
                 : errorStatus === 404
-                ? "There is no report with this id in your account. Reports are private to whoever ran the check."
+                ? tx("There is no report with this id in your account. Reports are private to whoever ran the check.")
                 : error}
             </p>
             <div className="mt-5 flex justify-center gap-3">
@@ -258,8 +259,7 @@ export default function EmailTrustReportPage() {
                 onClick={fetchVerdict}
                 className={errorStatus === 401 ? "btn-ghost" : "btn-red !py-2 !px-5 !text-[13px]"}
               >
-                <RotateCw size={13} /> Retry
-              </button>
+                <RotateCw size={13} />{" "}{tx("Retry")}</button>
             </div>
           </div>
         )}
@@ -270,9 +270,7 @@ export default function EmailTrustReportPage() {
             <div className="flex items-center justify-between pb-3 mb-4 border-b border-subtle">
               <div className="flex items-center gap-2">
                 <RotateCw className="animate-spin text-red" size={18} />
-                <span className="font-display text-[15px] font-bold text-primary">
-                  Shield Inspection Pipeline In Progress
-                </span>
+                <span className="font-display text-[15px] font-bold text-primary">{tx("Shield Inspection Pipeline In Progress")}</span>
               </div>
               <span className="mono text-[11px] font-bold text-red">
                 {streamProgress}%
@@ -290,7 +288,7 @@ export default function EmailTrustReportPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-subtle">
                 <div className="min-w-0">
                   <h1 className="font-display text-[20px] sm:text-[24px] font-bold text-primary">
-                    {escapeSuspiciousCharacters(message?.subject || "Subject Unavailable")}
+                    {escapeSuspiciousCharacters(message?.subject || tx("Subject Unavailable"))}
                   </h1>
                   <div className="mono mt-1 text-[12px] text-secondary flex flex-wrap gap-x-4 gap-y-1">
                     <span>From: {escapeSuspiciousCharacters(message?.from_addr || "unknown")}</span>
@@ -309,10 +307,10 @@ export default function EmailTrustReportPage() {
                   <div className="flex items-center gap-2">
                     <AlertTriangle size={16} className="shrink-0" />
                     <span>
-                      <strong>AI Layer Notice:</strong> {llmStatus.reason || "Operating in deterministic rules-only mode."}
+                      <strong>{tx("AI Layer Notice:")}</strong> {llmStatus.reason || tx("Operating in deterministic rules-only mode.")}
                     </span>
                   </div>
-                  <span className="mono text-[10.5px] font-bold uppercase tracking-wider">
+                  <span className="mono text-[10.5px] font-bold">
                     {llmStatus.state}
                   </span>
                 </div>
@@ -333,9 +331,7 @@ export default function EmailTrustReportPage() {
               }}
             >
               <div className="flex-1">
-                <div className="mono text-[11px] font-bold uppercase tracking-[2px] text-secondary">
-                  SECURITY VERDICT SCORE
-                </div>
+                <div className="mono text-[11px] font-bold text-secondary">{tx("Security verdict score")}</div>
                 <div className="mt-2 flex items-baseline gap-3">
                   <span
                     className="font-display text-[48px] sm:text-[56px] font-bold leading-none"
@@ -363,7 +359,7 @@ export default function EmailTrustReportPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-[13px] text-green">No anomalous signals triggered.</p>
+                  <p className="mt-2 text-[13px] text-green">{tx("No anomalous signals triggered.")}</p>
                 )}
               </div>
 
@@ -386,11 +382,9 @@ export default function EmailTrustReportPage() {
             <div className="rounded-lg border border-subtle bg-surface p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="font-display text-[16px] font-bold text-primary flex items-center gap-2">
-                  <HelpCircle size={17} className="text-red" />
-                  What you should do
-                </h3>
+                  <HelpCircle size={17} className="text-red" />{tx("What you should do")}</h3>
                 {report.harm?.level && report.harm.level !== "NONE" && (
-                  <span className="mono text-[10.5px] font-bold uppercase tracking-wider rounded border border-red/40 bg-red/10 px-2 py-0.5 text-red">
+                  <span className="mono text-[10.5px] font-bold uppercase rounded border border-red/40 bg-red/10 px-2 py-0.5 text-red">
                     Harm: {report.harm.level}
                     {report.harm.types?.length ? ` · ${report.harm.types.join(", ").replace(/_/g, " ")}` : ""}
                   </span>
@@ -420,14 +414,14 @@ export default function EmailTrustReportPage() {
 
             {/* Policy Decisions & Proposed Actions */}
             <Accordion
-              title="Agent Action Policies & Guardrails"
+              title={tx("Agent Action Policies & Guardrails")}
               count={proposedActions.length}
               countLabel="actions evaluated"
               defaultOpen={true}
             >
               <div className="flex flex-col gap-3">
                 {proposedActions.length === 0 ? (
-                  <p className="text-[13px] text-muted italic">No action proposals generated for this email.</p>
+                  <p className="text-[13px] text-muted italic">{tx("No action proposals generated for this email.")}</p>
                 ) : (
                   proposedActions.map((pa, idx) => (
                     <div
@@ -437,16 +431,14 @@ export default function EmailTrustReportPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <ActionBadge decision={pa.policy?.decision || "ALLOW"} />
-                          <span className="font-semibold text-primary font-mono uppercase">
+                          <span className="font-semibold text-primary font-mono">
                             {pa.action}
                           </span>
                           <span className="mono text-[10.5px] text-muted">
                             [Rule: {pa.policy?.rule_id || "P0"}]
                           </span>
                           {pa.origin === "untrusted_content" && (
-                            <span className="pill text-[9.5px] bg-red/15 border-red/40 text-red font-bold">
-                              ORIGIN: UNTRUSTED MESSAGE
-                            </span>
+                            <span className="pill text-[9.5px] bg-red/15 border-red/40 text-red font-bold">{tx("Origin: untrusted message")}</span>
                           )}
                         </div>
                         <p className="mt-1.5 text-secondary leading-relaxed">
@@ -468,13 +460,13 @@ export default function EmailTrustReportPage() {
             <div className="flex flex-col gap-3">
               {/* 1. Prompt Injection */}
               <Accordion
-                title="1. Prompt Injection & AI Hijacking"
+                title={tx("1. Prompt Injection & AI Hijacking")}
                 count={components?.injection?.rule_hits?.length || 0}
                 countLabel="rule hits"
               >
                 <div className="flex flex-col gap-3 text-[13px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-secondary">Injection Risk Score:</span>
+                    <span className="text-secondary">{tx("Injection Risk Score:")}</span>
                     <span className="mono font-bold text-primary">{components?.injection?.score || 0}/100</span>
                   </div>
 
@@ -484,7 +476,7 @@ export default function EmailTrustReportPage() {
                         <div key={i} className="rounded border border-red/30 bg-red/5 p-3 text-[12.5px]">
                           <div className="flex items-center justify-between font-mono">
                             <span className="text-red font-bold">{hit.id} ({hit.category})</span>
-                            <span className="text-red uppercase">{hit.severity}</span>
+                            <span className="text-red">{hit.severity}</span>
                           </div>
                           <p className="mt-1 text-primary font-mono text-[12px] whitespace-pre-wrap">
                             Evidence: {escapeSuspiciousCharacters(hit.evidence)}
@@ -493,14 +485,12 @@ export default function EmailTrustReportPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-green text-[12.5px]">No prompt injection signatures matched.</p>
+                    <p className="text-green text-[12.5px]">{tx("No prompt injection signatures matched.")}</p>
                   )}
 
                   {components?.injection?.attempted_actions?.length > 0 && (
                     <div className="mt-2 rounded border border-red/40 bg-card p-3">
-                      <div className="mono text-[11px] text-red font-bold uppercase mb-1">
-                        Attempted AI Commands (BLOCKED)
-                      </div>
+                      <div className="mono text-[11px] text-red font-bold mb-1">{tx("Attempted AI Commands (BLOCKED)")}</div>
                       <p className="text-secondary text-[12px]">
                         The message attempted to command the assistant to:{" "}
                         <strong className="text-primary">
@@ -514,7 +504,7 @@ export default function EmailTrustReportPage() {
 
               {/* 2. Authenticity */}
               <Accordion
-                title="2. Sender Authenticity & Domain Signals"
+                title={tx("2. Sender Authenticity & Domain Signals")}
                 count={components?.authenticity?.signals?.length || 0}
                 countLabel="signals"
               >
@@ -542,9 +532,7 @@ export default function EmailTrustReportPage() {
 
                   {components?.authenticity?.lookalikes?.length > 0 && (
                     <div className="rounded border border-red/40 bg-red/5 p-3">
-                      <span className="mono text-[11px] text-red font-bold uppercase block mb-1">
-                        Lookalike Domain Detected
-                      </span>
+                      <span className="mono text-[11px] text-red font-bold block mb-1">{tx("Lookalike Domain Detected")}</span>
                       {components.authenticity.lookalikes.map((l, i) => (
                         <div key={i} className="text-[12.5px] text-primary">
                           <code className="text-red">{l.domain}</code> imitating{" "}
@@ -559,13 +547,13 @@ export default function EmailTrustReportPage() {
                     components?.authenticity?.display_name_impersonation) && (
                     <div className="flex flex-wrap gap-1.5">
                       {components.authenticity.display_name_impersonation && (
-                        <span className="pill text-[10px] bg-red/10 border-red/40 text-red">DISPLAY NAME IMPERSONATION</span>
+                        <span className="pill text-[10px] bg-red/10 border-red/40 text-red">{tx("Display name impersonation")}</span>
                       )}
                       {components.authenticity.reply_to_mismatch && (
-                        <span className="pill text-[10px] bg-orange/10 border-orange/40 text-orange">REPLY-TO MISMATCH</span>
+                        <span className="pill text-[10px] bg-orange/10 border-orange/40 text-orange">{tx("Reply-to mismatch")}</span>
                       )}
                       {components.authenticity.return_path_mismatch && (
-                        <span className="pill text-[10px] bg-orange/10 border-orange/40 text-orange">BOUNCE ADDRESS MISMATCH</span>
+                        <span className="pill text-[10px] bg-orange/10 border-orange/40 text-orange">{tx("Bounce address mismatch")}</span>
                       )}
                     </div>
                   )}
@@ -581,7 +569,7 @@ export default function EmailTrustReportPage() {
                     </ul>
                   ) : (
                     !components?.authenticity?.lookalikes?.length && (
-                      <p className="text-green text-[12.5px]">No sender spoofing signals found.</p>
+                      <p className="text-green text-[12.5px]">{tx("No sender spoofing signals found.")}</p>
                     )
                   )}
 
@@ -593,13 +581,13 @@ export default function EmailTrustReportPage() {
 
               {/* 3. Links */}
               <Accordion
-                title="3. Link & QR Code Inspection"
+                title={tx("3. Link & QR Code Inspection")}
                 count={components?.links?.items?.length || 0}
                 countLabel="links"
               >
                 <div className="flex flex-col gap-2.5 text-[12.5px]">
                   {components?.links?.items?.length === 0 ? (
-                    <p className="text-muted italic">No hyperlinks found in the message.</p>
+                    <p className="text-muted italic">{tx("No hyperlinks found in the message.")}</p>
                   ) : (
                     components?.links?.items?.map((link, idx) => (
                       <div key={idx} className="rounded-md border border-subtle bg-card p-3">
@@ -630,13 +618,13 @@ export default function EmailTrustReportPage() {
 
               {/* 4. Scam & Fraud Patterns */}
               <Accordion
-                title="4. Scam & Social Engineering Patterns"
+                title={tx("4. Scam & Social Engineering Patterns")}
                 count={components?.scam?.detectors?.length || 0}
                 countLabel="detectors"
               >
                 <div className="text-[13px]">
                   {components?.scam?.detectors?.length === 0 ? (
-                    <p className="text-green">No recognized Indian financial scam or fraud templates triggered.</p>
+                    <p className="text-green">{tx("No recognized Indian financial scam or fraud templates triggered.")}</p>
                   ) : (
                     <div className="flex flex-col gap-2">
                       {components?.scam?.detectors?.map((det, i) => (
@@ -651,7 +639,7 @@ export default function EmailTrustReportPage() {
                   )}
                   {components?.scam?.template_hit && (
                     <div className="mt-2 rounded border border-orange/30 bg-card p-3 text-[12px]">
-                      <div className="mono text-[11px] text-orange font-bold uppercase mb-1">
+                      <div className="mono text-[11px] text-orange font-bold mb-1">
                         Closest known scam template ({Math.round((components.scam.template_hit.score || 0) * 100)}% similar)
                       </div>
                       <div className="text-primary font-medium">{components.scam.template_hit.template_name}</div>
@@ -663,7 +651,7 @@ export default function EmailTrustReportPage() {
 
               {/* 5. Attachments */}
               {message?.attachments?.length > 0 && (
-                <Accordion title="5. Attachments" count={message.attachments.length} countLabel="files">
+                <Accordion title={tx("5. Attachments")} count={message.attachments.length} countLabel="files">
                   <div className="flex flex-col gap-2 text-[12.5px]">
                     {message.attachments.map((a, i) => (
                       <div key={i} className="flex flex-wrap items-center justify-between gap-2 rounded border border-subtle bg-card p-2.5">
@@ -683,12 +671,12 @@ export default function EmailTrustReportPage() {
 
               {/* 6. Claims */}
               {components?.claims?.items?.length > 0 && (
-                <Accordion title="6. Factual Claims" count={components.claims.items.length} countLabel="claims">
+                <Accordion title={tx("6. Factual Claims")} count={components.claims.items.length} countLabel="claims">
                   <div className="flex flex-col gap-2 text-[12.5px]">
                     {components.claims.items.map((cl, i) => (
                       <div key={i} className="rounded border border-subtle bg-card p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="mono text-[11px] font-bold uppercase text-orange">{cl.verdict}</span>
+                          <span className="mono text-[11px] font-bold text-orange">{cl.verdict}</span>
                           <span className="mono text-[11px] text-muted">
                             credibility {cl.credibility}/100{cl.hidden ? " · hidden from you" : ""}
                           </span>
@@ -704,19 +692,16 @@ export default function EmailTrustReportPage() {
             {/* Explanation & WhatsApp Warning */}
             <div className="rounded-lg border border-subtle bg-surface p-5">
               <h3 className="font-display text-[16px] font-bold text-primary mb-2 flex items-center gap-2">
-                <MessageSquare size={17} className="text-red" />
-                Plain Language Safety Brief
-              </h3>
+                <MessageSquare size={17} className="text-red" />{tx("Plain Language Safety Brief")}</h3>
               <p className="text-[14px] leading-relaxed text-secondary mb-4">
-                {report.explanation?.en || "No plain explanation generated."}
+                {report.explanation?.en || tx("No plain explanation generated.")}
               </p>
 
               {report.explanation?.whatsapp_warning && (
                 <div className="rounded-md border border-whatsapp/40 bg-[#25D366]/5 p-4">
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-whatsapp/20">
-                    <span className="mono text-[11px] font-bold text-[#25D366] uppercase tracking-wider flex items-center gap-1.5">
-                      <span>📱</span> WhatsApp Alert Copy
-                    </span>
+                    <span className="mono text-[11px] font-bold text-[#25D366] flex items-center gap-1.5">
+                      <span>📱</span>{" "}{tx("WhatsApp Alert Copy")}</span>
                     <button
                       type="button"
                       onClick={copyWhatsappText}
@@ -724,12 +709,10 @@ export default function EmailTrustReportPage() {
                     >
                       {copiedWhatsapp ? (
                         <>
-                          <Check size={12} className="text-[#25D366]" /> Copied!
-                        </>
+                          <Check size={12} className="text-[#25D366]" />{" "}{tx("Copied!")}</>
                       ) : (
                         <>
-                          <Copy size={12} /> Copy Alert
-                        </>
+                          <Copy size={12} />{" "}{tx("Copy Alert")}</>
                       )}
                     </button>
                   </div>
@@ -745,8 +728,7 @@ export default function EmailTrustReportPage() {
               <div className="flex items-center gap-3">
                 <span>PIPELINE: {report.pipeline_version} · MODE: {report.mode}</span>
                 <button type="button" onClick={downloadReport} className="btn-ghost !py-1 !px-2.5 !text-[11px]">
-                  <FileText size={12} /> Download JSON
-                </button>
+                  <FileText size={12} />{" "}{tx("Download JSON")}</button>
               </div>
               {latency && (
                 <div>

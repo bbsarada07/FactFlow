@@ -1,11 +1,11 @@
-import { LogIn, LogOut, Settings } from "lucide-react";
+import { Check, Loader2, LogIn, LogOut, Settings, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useEffect, useRef, useState } from "react";
 
 import Logo from "@/components/Logo";
 import { getNeedsYou } from "@/lib/api";
-import { signInUrl, signOut, useAuth, useSignIn } from "@/lib/auth";
+import { listAccounts, signInUrl, signOut, switchAccount, useAuth, useSignIn } from "@/lib/auth";
 import { LanguageSwitch, useT } from "@/lib/i18n";
 
 const LINKS = [
@@ -54,7 +54,7 @@ export default function Navbar() {
     >
       <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="FactFlow home">
         <Logo size={26} />
-        <span className="hidden text-[16px] font-semibold tracking-[-0.02em] sm:inline">FactFlow</span>
+        <span className="hidden text-[16px] font-semibold sm:inline">FactFlow</span>
       </Link>
 
       <nav className="flex items-center gap-0.5 overflow-x-auto rounded-full border border-subtle bg-card/80 p-1 no-scrollbar nav-fade pr-8 md:pr-1">
@@ -102,16 +102,35 @@ function initials(user) {
 }
 
 /** Sign in, or the signed-in person's menu (settings, sign out). */
+function Avatar({ person, size = 28 }) {
+  if (person?.picture_url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={person.picture_url} alt="" referrerPolicy="no-referrer" className="shrink-0 rounded-full" style={{ width: size, height: size }} />;
+  }
+  return (
+    <span className="flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-primary" style={{ width: size, height: size, background: "rgba(225,29,46,0.12)" }}>
+      {initials(person)}
+    </span>
+  );
+}
+
+/** Sign in, or the account menu: every account signed in on this browser (switch with one click), add another,
+ * settings and sign out. Like Google's account switcher: switching never signs anything out. */
 function AccountMenu() {
   const { status, user } = useAuth();
   const { asPath, pathname } = useRouter();
   const [open, setOpen] = useState(false);
+  const [accounts, setAccounts] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [problem, setProblem] = useState("");
   const box = useRef(null);
   const signIn = useSignIn(asPath);
   const t = useT();
 
   useEffect(() => {
     if (!open) return undefined;
+    setProblem("");
+    listAccounts().then((r) => setAccounts(r.accounts)).catch(() => setAccounts(null));
     const close = (e) => box.current && !box.current.contains(e.target) && setOpen(false);
     const esc = (e) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", close);
@@ -132,40 +151,69 @@ function AccountMenu() {
     );
   }
 
+  const others = (accounts || []).filter((a) => !a.active);
+  const full = accounts && accounts.length >= 5;
+  const go = async (id) => {
+    setBusy(id);
+    try {
+      await switchAccount(id);
+    } catch (err) {
+      setProblem(err.message);
+      setBusy(null);
+    }
+  };
+
   return (
     <div className="relative shrink-0" ref={box}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-full border border-subtle py-0.5 pl-0.5 pr-2 transition-colors hover:border-active"
+        className="flex items-center gap-2 rounded-full border border-subtle bg-card py-0.5 pl-0.5 pr-2 transition-colors hover:border-active"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("nav.account")}
       >
-        {user?.picture_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={user.picture_url} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
-        ) : (
-          <span
-            className="mono flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold text-primary"
-            style={{ background: "rgba(225,29,46,0.12)" }}
-          >
-            {initials(user)}
-          </span>
-        )}
+        <Avatar person={user} />
         <span className="hidden max-w-[140px] truncate text-[12.5px] text-secondary lg:inline">{user?.name || user?.email}</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-11 w-64 overflow-hidden rounded-md border border-subtle bg-card shadow-xl">
-          <div className="border-b border-subtle px-4 py-3">
-            <div className="truncate text-[13.5px] font-semibold text-primary">{user?.name || "Your account"}</div>
-            <div className="truncate text-[12px] text-secondary">{user?.email}</div>
+        <div role="menu" className="absolute right-0 top-11 w-72 overflow-hidden rounded-xl border border-subtle bg-card shadow-[0_24px_60px_-24px_rgba(9,9,11,0.35)]">
+          <div className="flex items-center gap-3 border-b border-subtle px-4 py-3.5">
+            <Avatar person={user} size={36} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-semibold text-primary">{user?.name || t("acct.yours")}</div>
+              <div className="truncate text-[12.5px] text-secondary">{user?.email}</div>
+            </div>
+            <Check size={16} className="shrink-0 text-green" aria-label={t("acct.active")} />
           </div>
+          {others.length > 0 && (
+            <div className="border-b border-subtle py-1.5">
+              <p className="px-4 pb-1 pt-1.5 text-[12px] font-medium text-muted">{t("acct.switch")}</p>
+              {others.map((a) => (
+                <button key={a.id} type="button" role="menuitem" disabled={Boolean(busy)} onClick={() => go(a.id)} className="flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-hover disabled:opacity-60">
+                  <Avatar person={a} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-medium text-primary">{a.name || a.email}</span>
+                    <span className="block truncate text-[12px] text-secondary">{a.email}</span>
+                  </span>
+                  {busy === a.id && <Loader2 size={14} className="animate-spin text-muted" />}
+                </button>
+              ))}
+            </div>
+          )}
+          {problem && <p role="alert" className="px-4 pt-2 text-[12.5px] text-red">{problem}</p>}
+          {full ? (
+            <p className="px-4 py-2.5 text-[12.5px] text-muted">{t("acct.full")}</p>
+          ) : (
+            <Link href={`/login?add=1&next=${encodeURIComponent(asPath)}`} role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-[13px] text-primary hover:bg-hover">
+              <UserPlus size={14} /> {t("acct.add")}
+            </Link>
+          )}
           <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className="flex items-center gap-2 px-4 py-2.5 text-[13px] text-secondary hover:bg-hover hover:text-primary">
             <Settings size={14} /> {t("nav.settings")}
           </Link>
-          <button type="button" role="menuitem" onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] text-secondary hover:bg-hover hover:text-primary">
-            <LogOut size={14} /> {t("nav.signOut")}
+          <button type="button" role="menuitem" onClick={signOut} className="flex w-full items-center gap-2 border-t border-subtle px-4 py-2.5 text-left text-[13px] text-secondary hover:bg-hover hover:text-primary">
+            <LogOut size={14} /> {others.length ? t("acct.signOutThis") : t("nav.signOut")}
           </button>
         </div>
       )}

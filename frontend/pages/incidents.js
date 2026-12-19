@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import IncidentCard from "@/components/IncidentCard";
 import { getIncidents } from "@/lib/api";
 import { EASE } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 export default function IncidentsPage() {
   const [items, setItems] = useState(null);
@@ -28,22 +29,20 @@ export default function IncidentsPage() {
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mono mb-6 text-[11px] tracking-[3px] text-red"
+            className="mono mb-6 text-[11px] text-red"
           >
-            INCIDENT LIBRARY
-          </motion.div>
-          <h1 className="m-0 font-display font-bold leading-[1.02] tracking-[-0.02em]" style={{ fontSize: "clamp(38px, 7vw, 56px)" }}>
-            <motion.span className="block" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>
-              The Human Cost of
-            </motion.span>
+{tx("Incident library")}
+</motion.div>
+          <h1 className="m-0 font-display font-bold leading-[1.02]" style={{ fontSize: "clamp(38px, 7vw, 56px)" }}>
+            <motion.span className="block" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }}>{tx("The Human Cost of")}</motion.span>
             <motion.span
               className="block text-red"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.15, ease: EASE }}
             >
-              Misinformation.
-            </motion.span>
+{tx("Misinformation.")}
+</motion.span>
           </h1>
           <motion.p
             initial={{ opacity: 0 }}
@@ -51,8 +50,8 @@ export default function IncidentsPage() {
             transition={{ delay: 0.35 }}
             className="mx-auto mt-6 max-w-xl text-[18px] text-secondary"
           >
-            These are real incidents. Real deaths. Real consequences.
-          </motion.p>
+{tx("These are real incidents. Real deaths. Real consequences.")}
+</motion.p>
           {deaths != null && (
             <p className="mono mt-4 text-[12px] text-muted">
               {items.length} incidents · {deaths} documented deaths

@@ -20,6 +20,7 @@ import toast from "react-hot-toast";
 
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
+import { tx } from "@/lib/i18n";
 import {
   getAuditLog,
   verifyAuditChain,
@@ -48,7 +49,7 @@ export default function ShieldAuditPage() {
       console.error("Audit load error:", err);
       setError({
         status: err.status,
-        message: err.message || "Failed to load audit records.",
+        message: err.message || tx("Failed to load audit records."),
       });
     } finally {
       setLoading(false);
@@ -90,13 +91,9 @@ export default function ShieldAuditPage() {
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="text-red" size={22} />
-              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">
-                Tamper-Evident Audit Log
-              </h1>
+              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">{tx("Tamper-Evident Audit Log")}</h1>
             </div>
-            <p className="mt-1 text-[13px] text-secondary">
-              Cryptographically chained SHA-256 ledger of every scan, policy decision, approval, and transition.
-            </p>
+            <p className="mt-1 text-[13px] text-secondary">{tx("Cryptographically chained SHA-256 ledger of every scan, policy decision, approval, and transition.")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -108,12 +105,10 @@ export default function ShieldAuditPage() {
             >
               {verifying ? (
                 <>
-                  <RotateCw size={13} className="animate-spin" /> Verifying...
-                </>
+                  <RotateCw size={13} className="animate-spin" />{" "}{tx("Verifying...")}</>
               ) : (
                 <>
-                  <CheckCircle2 size={13} /> Verify Chain
-                </>
+                  <CheckCircle2 size={13} />{" "}{tx("Verify Chain")}</>
               )}
             </button>
             <button
@@ -123,7 +118,7 @@ export default function ShieldAuditPage() {
               className="btn-ghost"
             >
               <RotateCw size={13} className={loading ? "animate-spin" : ""} />
-              <span>Refresh</span>
+              <span>{tx("Refresh")}</span>
             </button>
           </div>
         </div>
@@ -165,7 +160,7 @@ export default function ShieldAuditPage() {
               type="text"
               value={searchEmailId}
               onChange={(e) => setSearchEmailId(e.target.value)}
-              placeholder="Filter audit records by Email ID..."
+              placeholder={tx("Filter audit records by Email ID...")}
               className="w-full rounded-md border border-subtle bg-card pl-9 pr-3 py-2 text-[13px] font-mono text-primary placeholder-muted outline-none focus:border-red"
             />
           </div>
@@ -175,8 +170,8 @@ export default function ShieldAuditPage() {
               onClick={() => setSearchEmailId("")}
               className="btn-ghost !text-[12px]"
             >
-              Clear
-            </button>
+{tx("Clear")}
+</button>
           )}
         </div>
 
@@ -200,12 +195,12 @@ export default function ShieldAuditPage() {
             </div>
             <h3 className="font-display text-[16px] font-bold text-primary">
               {error.status === 401
-                ? "Sign-in required"
-                : "Unable to Load Audit Records"}
+                ? tx("Sign-in required")
+                : tx("Unable to Load Audit Records")}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-[13px] text-secondary">
               {error.status === 401
-                ? "Your session has ended. Sign in again to see your audit log."
+                ? tx("Your session has ended. Sign in again to see your audit log.")
                 : error.message}
             </p>
             <div className="mt-4 flex justify-center gap-3">
@@ -217,8 +212,7 @@ export default function ShieldAuditPage() {
                   onClick={fetchAudit}
                   className="btn-red !py-2 !px-5 !text-[13px]"
                 >
-                  <RotateCw size={14} /> Retry
-                </button>
+                  <RotateCw size={14} />{" "}{tx("Retry")}</button>
               )}
             </div>
           </div>
@@ -228,11 +222,11 @@ export default function ShieldAuditPage() {
         {!loading && !error && records.length === 0 && (
           <div className="rounded-lg border border-subtle bg-card p-10 text-center">
             <ShieldCheck size={32} className="text-secondary mx-auto mb-2 opacity-50" />
-            <h3 className="font-display text-[16px] font-bold text-primary">No Audit Records</h3>
+            <h3 className="font-display text-[16px] font-bold text-primary">{tx("No Audit Records")}</h3>
             <p className="text-[13px] text-secondary mt-1">
               {searchEmailId
                 ? `No events logged for email ID '${searchEmailId}'.`
-                : "The audit ledger has not recorded any security events yet."}
+                : tx("The audit ledger has not recorded any security events yet.")}
             </p>
           </div>
         )}
@@ -279,21 +273,21 @@ export default function ShieldAuditPage() {
                   {isExpanded && (
                     <div className="border-t border-subtle bg-surface p-4 text-[12px] font-mono flex flex-col gap-3">
                       <div>
-                        <div className="text-muted text-[10.5px] uppercase mb-1">Cryptographic Link</div>
+                        <div className="text-muted text-[10.5px] mb-1">{tx("Cryptographic Link")}</div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                           <div className="rounded border border-subtle bg-base p-2 truncate">
-                            <span className="text-muted">PREV HASH: </span>
+                            <span className="text-muted">{tx("Prev hash:")}{" "}</span>
                             <span className="text-secondary">{r.prev_hash}</span>
                           </div>
                           <div className="rounded border border-subtle bg-base p-2 truncate">
-                            <span className="text-muted">CURRENT HASH: </span>
+                            <span className="text-muted">{tx("Current hash:")}{" "}</span>
                             <span className="text-green">{r.hash}</span>
                           </div>
                         </div>
                       </div>
 
                       <div>
-                        <div className="text-muted text-[10.5px] uppercase mb-1">Payload (Redacted)</div>
+                        <div className="text-muted text-[10.5px] mb-1">{tx("Payload (Redacted)")}</div>
                         <pre className="rounded border border-subtle bg-base p-3 overflow-x-auto text-[11.5px] text-primary whitespace-pre-wrap">
                           {JSON.stringify(r.payload || {}, null, 2)}
                         </pre>

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import Logo from "@/components/Logo";
 import { useAuth } from "@/lib/auth";
+import { tx } from "@/lib/i18n";
 
 // Pages anyone can open. Everything else belongs to a signed-in person.
 // /v/[slug] is rendered on the server, which already sends signed-out visitors of a private verdict to sign in.
@@ -25,10 +26,8 @@ export default function AuthGate({ children }) {
   if (status === "error") {
     return (
       <div className="mx-auto max-w-md px-4 py-32 text-center">
-        <p className="text-secondary">FactFlow could not check your sign-in. The server may be waking up.</p>
-        <button type="button" onClick={refresh} className="btn-red mt-5 !py-2 !px-5 !text-[13px]">
-          Try again
-        </button>
+        <p className="text-secondary">{tx("FactFlow could not check your sign-in. The server may be waking up.")}</p>
+        <button type="button" onClick={refresh} className="btn-red mt-5 !py-2 !px-5 !text-[13px]">{tx("Try again")}</button>
       </div>
     );
   }
@@ -38,13 +37,11 @@ export default function AuthGate({ children }) {
       <div className="animate-pulse">
         <Logo size={36} />
       </div>
-      <span className="mono text-[11px] tracking-[1.5px]">
+      <span className="mono text-[11px]">
         {status === "waking" ? "WAKING UP FACTFLOW…" : "LOADING YOUR AGENT…"}
       </span>
       {status === "waking" && (
-        <span className="max-w-xs text-center text-[12.5px] text-muted">
-          The server sleeps when nobody has used it for a while. This takes up to a minute.
-        </span>
+        <span className="max-w-xs text-center text-[12.5px] text-muted">{tx("The server sleeps when nobody has used it for a while. This takes up to a minute.")}</span>
       )}
     </div>
   );

@@ -82,7 +82,7 @@ export default function Onboarding() {
         className="w-full max-w-md rounded-lg border border-active bg-card p-5 outline-none"
       >
         <div className="flex items-center justify-between gap-2">
-          <p className="mono text-[11px] uppercase tracking-wide text-muted">
+          <p className="mono text-[11px] text-muted">
             {t("onb.step", { n: step + 1, total: STEPS.length })}
           </p>
           <button type="button" onClick={close} aria-label={t("onb.skip")} className="text-muted hover:text-primary">

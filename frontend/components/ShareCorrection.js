@@ -1,10 +1,9 @@
 import { Check, Copy, Facebook, Instagram, Linkedin, Twitter } from "lucide-react";
 import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { tx } from "@/lib/i18n";
 
-const WHATSAPP_PATH =
-  "M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.56.94.95-3.48-.23-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.76 6.68c0 5.21-4.23 9.44-9.44 9.44M20.08 3.9A11.3 11.3 0 0 0 12.05.58C5.79.58.69 5.68.69 11.94c0 2 .52 3.96 1.52 5.68L.6 23.5l6.02-1.58a11.33 11.33 0 0 0 5.43 1.38h.01c6.26 0 11.36-5.1 11.36-11.36 0-3.03-1.18-5.89-3.33-8.03";
-
+const WHATSAPP_PATH = "M17.47 14.38c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.48-1.75-1.65-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.6-.92-2.2-.24-.58-.49-.5-.67-.5h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.3 1.27.49 1.7.63.72.23 1.37.2 1.88.12.58-.09 1.75-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.8-1.32l-.34-.2-3.56.94.95-3.48-.23-.36a9.4 9.4 0 0 1-1.44-5.02c0-5.2 4.24-9.44 9.45-9.44a9.4 9.4 0 0 1 6.68 2.77 9.38 9.38 0 0 1 2.76 6.68c0 5.21-4.23 9.44-9.44 9.44M20.08 3.9A11.3 11.3 0 0 0 12.05.58C5.79.58.69 5.68.69 11.94c0 2 .52 3.96 1.52 5.68L.6 23.5l6.02-1.58a11.33 11.33 0 0 0 5.43 1.38h.01c6.26 0 11.36-5.1 11.36-11.36 0-3.03-1.18-5.89-3.33-8.03";
 /** Share URLs for each platform. Pure: no server calls. Instagram has no web share link. */
 export function shareLinks(text, registryUrl) {
   const t = encodeURIComponent(text);
@@ -22,7 +21,7 @@ async function copyText(text) {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    toast.error("Clipboard access was blocked by the browser");
+    toast.error(tx("Clipboard access was blocked by the browser"));
     return false;
   }
 }
@@ -92,7 +91,7 @@ export default function ShareCorrection({ correction, localReply, localLanguage,
   async function instagram() {
     if ((await ensureShared()) && (await copyText(current.text))) {
       setIgHint(true);
-      toast.success("Copied. Paste into your story or DM.");
+      toast.success(tx("Copied. Paste into your story or DM."));
     }
   }
 
@@ -104,7 +103,7 @@ export default function ShareCorrection({ correction, localReply, localLanguage,
             <path d={WHATSAPP_PATH} />
           </svg>
           <span className="label !text-[#25D366]">
-            {verdict === "UNVERIFIED" ? "Reply without spreading it" : "Ready to correct this forward?"}
+            {verdict === "UNVERIFIED" ? tx("Reply without spreading it") : tx("Ready to correct this forward?")}
           </span>
         </div>
         <div className="flex gap-1" role="tablist">
@@ -134,34 +133,29 @@ export default function ShareCorrection({ correction, localReply, localLanguage,
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <ShareButton href={links.whatsapp} onOpen={openShare} label="Share on WhatsApp" color="#25D366">
+        <ShareButton href={links.whatsapp} onOpen={openShare} label={tx("Share on WhatsApp")} color="#25D366">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d={WHATSAPP_PATH} />
-          </svg>
-          WhatsApp
-        </ShareButton>
-        <ShareButton href={links.x} onOpen={openShare} label="Share on X" color="#18181b">
+          </svg>{tx("WhatsApp")}</ShareButton>
+        <ShareButton href={links.x} onOpen={openShare} label={tx("Share on X")} color="#18181b">
           <Twitter size={13} /> X
         </ShareButton>
         {correction?.registry_url && (
           <>
-            <ShareButton href={links.facebook} onOpen={openShare} label="Share on Facebook" color="#6EA2FF">
-              <Facebook size={13} /> Facebook
-            </ShareButton>
-            <ShareButton href={links.linkedin} onOpen={openShare} label="Share on LinkedIn" color="#6EA2FF">
-              <Linkedin size={13} /> LinkedIn
-            </ShareButton>
+            <ShareButton href={links.facebook} onOpen={openShare} label={tx("Share on Facebook")} color="#6EA2FF">
+              <Facebook size={13} />{" "}{tx("Facebook")}</ShareButton>
+            <ShareButton href={links.linkedin} onOpen={openShare} label={tx("Share on LinkedIn")} color="#6EA2FF">
+              <Linkedin size={13} />{" "}{tx("LinkedIn")}</ShareButton>
           </>
         )}
-        <ShareButton onClick={instagram} label="Copy for Instagram" color="#E1306C">
-          <Instagram size={13} /> Instagram
-        </ShareButton>
-        <ShareButton onClick={copy} label="Copy correction" color={copied ? "#25D366" : "#18181b"}>
+        <ShareButton onClick={instagram} label={tx("Copy for Instagram")} color="#E1306C">
+          <Instagram size={13} />{" "}{tx("Instagram")}</ShareButton>
+        <ShareButton onClick={copy} label={tx("Copy correction")} color={copied ? "#25D366" : "#18181b"}>
           {copied ? <Check size={13} /> : <Copy size={13} />}
-          {copied ? "Copied ✓" : "Copy"}
+          {copied ? tx("Copied ✓") : "Copy"}
         </ShareButton>
       </div>
-      {igHint && <p className="mb-0 mt-2 text-[12px] text-secondary">Paste into your story or DM.</p>}
+      {igHint && <p className="mb-0 mt-2 text-[12px] text-secondary">{tx("Paste into your story or DM.")}</p>}
     </section>
   );
 }

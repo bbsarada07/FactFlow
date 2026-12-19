@@ -195,7 +195,7 @@ function Panel({ label, onClose, closeLabel, children }) {
       className="fixed inset-x-3 bottom-3 z-[55] rounded-xl border border-subtle bg-card p-4 shadow-[0_24px_60px_-24px_rgba(9,9,11,0.35)] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-[340px]"
     >
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="mono flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-muted">
+        <p className="mono flex items-center gap-1.5 text-[11px] text-muted">
           <Compass size={13} className="text-red" aria-hidden="true" /> {label}
         </p>
         <button type="button" onClick={onClose} aria-label={closeLabel} className="text-muted hover:text-primary">

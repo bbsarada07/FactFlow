@@ -35,7 +35,7 @@ export default function ConfidenceRing({ value, color, size = 80 }) {
             <span className="text-[11px]">%</span>
           </span>
         )}
-        <span className="mono mt-1 text-[8px] tracking-[1.5px] text-secondary">CONFIDENCE</span>
+        <span className="mono mt-1 text-[8px] text-secondary">CONFIDENCE</span>
       </div>
     </div>
   );

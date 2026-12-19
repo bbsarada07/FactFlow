@@ -2,13 +2,14 @@ import { AnimatePresence, motion } from "framer-motion";
 
 import HarmBadge, { VerdictBadge } from "@/components/HarmBadge";
 import { EASE, platformIcon, timeAgo } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 export default function LiveFeed({ items, onSelect, loading }) {
   return (
     <section className="rounded-lg border border-subtle bg-card">
       <header className="flex items-center justify-between border-b border-subtle px-5 py-4">
-        <h2 className="mono m-0 flex items-center gap-2.5 text-[12px] font-medium tracking-[2px] text-primary">
-          <span className="live-dot" /> LIVE VERIFICATION FEED
+        <h2 className="mono m-0 flex items-center gap-2.5 text-[12px] font-medium text-primary">
+          <span className="live-dot" />{" "}{tx("Live verification feed")}
         </h2>
         <span className="mono text-[10.5px] text-muted">auto-refresh 5s</span>
       </header>

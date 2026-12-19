@@ -7,7 +7,7 @@ import toast from "react-hot-toast";
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import { API_URL, deleteItem, listItems, setItemStatus } from "@/lib/api";
-import { useT } from "@/lib/i18n";
+import { useT, tx } from "@/lib/i18n";
 
 function when(item) {
   if (item.starts_at) {
@@ -119,28 +119,28 @@ export default function TasksPage() {
                 <ListTodo size={16} className="text-red" aria-hidden="true" /> {t("tasks.tasks")} ({tasks.length})
               </h2>
               <ul className="flex flex-col gap-2">
-                {tasks.map((t) => (
-                  <li key={t.id} className="flex items-start gap-3 rounded-md border border-subtle bg-card p-3">
+                {tasks.map((task) => (
+                  <li key={task.id} className="flex items-start gap-3 rounded-md border border-subtle bg-card p-3">
                     <button
                       type="button"
-                      onClick={() => toggle(t)}
-                      disabled={busy === t.id}
-                      aria-pressed={t.status === "done"}
-                      aria-label={t.status === "done" ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
+                      onClick={() => toggle(task)}
+                      disabled={busy === task.id}
+                      aria-pressed={task.status === "done"}
+                      aria-label={task.status === "done" ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
                       className="mt-0.5 text-secondary hover:text-primary"
                     >
-                      {t.status === "done" ? <CheckCircle2 size={18} className="text-green" /> : <Circle size={18} />}
+                      {task.status === "done" ? <CheckCircle2 size={18} className="text-green" /> : <Circle size={18} />}
                     </button>
                     <div className="min-w-0 flex-1">
-                      <p className={`break-words text-[13.5px] ${t.status === "done" ? "text-muted line-through" : "text-primary"}`}>
-                        {t.title}
+                      <p className={`break-words text-[13.5px] ${task.status === "done" ? "text-muted line-through" : "text-primary"}`}>
+                        {task.title}
                       </p>
                       <p className="mt-0.5 text-[12px] text-muted">
-                        {when(t)}
-                        {t.email_link && (
+                        {when(task)}
+                        {task.email_link && (
                           <>
-                            {when(t) ? " · " : ""}
-                            <a href={t.email_link} className="hover:text-primary hover:underline">
+                            {when(task) ? " · " : ""}
+                            <a href={task.email_link} className="hover:text-primary hover:underline">
                               {t("tasks.fromEmail")}
                             </a>
                           </>
@@ -149,9 +149,9 @@ export default function TasksPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => remove(t)}
-                      disabled={busy === t.id}
-                      aria-label={`Remove "${t.title}"`}
+                      onClick={() => remove(task)}
+                      disabled={busy === task.id}
+                      aria-label={`Remove "${task.title}"`}
                       className="text-muted hover:text-red"
                     >
                       <Trash2 size={15} />
@@ -197,8 +197,7 @@ export default function TasksPage() {
                       </a>
                       {e.ics_url && (
                         <a href={`${API_URL}${e.ics_url}`} className="btn-ghost !px-3 !py-1.5 !text-[12px]">
-                          <Download size={13} /> .ics file
-                        </a>
+                          <Download size={13} />{" "}{tx(".ics file")}</a>
                       )}
                     </div>
                   </li>

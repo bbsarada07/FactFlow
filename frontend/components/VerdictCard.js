@@ -11,6 +11,7 @@ import MythVsFact from "@/components/MythVsFact";
 import ShareCorrection from "@/components/ShareCorrection";
 import SharingBar, { useVerdictSharing } from "@/components/VerdictSharing";
 import { HARM_COLORS, LEVEL_COLORS, TIER_COLORS, verdictStyle } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 function VerdictWord({ word, color }) {
   return (
@@ -34,7 +35,7 @@ function VerdictWord({ word, color }) {
 function Chip({ label, value, color }) {
   return (
     <div className="glass rounded-md px-4 py-3" style={{ borderColor: `${color}40`, boxShadow: "none" }}>
-      <div className="mono text-[9.5px] tracking-[2px] text-secondary">{label}</div>
+      <div className="mono text-[9.5px] text-secondary">{label}</div>
       <div className="mono mt-1 truncate text-[13px] font-medium" style={{ color }}>
         {value}
       </div>
@@ -43,7 +44,7 @@ function Chip({ label, value, color }) {
 }
 
 function SectionLabel({ children }) {
-  return <div className="mono mb-3 text-[11px] uppercase tracking-[2px] text-secondary">{children}</div>;
+  return <div className="mono mb-3 text-[11px] text-secondary">{children}</div>;
 }
 
 function SourceCard({ s }) {
@@ -91,7 +92,7 @@ function SourceCard({ s }) {
 function DetailRow({ label, children }) {
   return (
     <div className="flex flex-wrap justify-between gap-2 border-b border-subtle py-2 last:border-0">
-      <span className="mono text-[11px] tracking-[1px] text-secondary">{label}</span>
+      <span className="mono text-[11px] text-secondary">{label}</span>
       <span className="mono text-[12px] text-primary">{children}</span>
     </div>
   );
@@ -127,7 +128,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         style={{ background: v.gradient, borderLeft: `4px solid ${v.color}` }}
       >
         <div className="min-w-0">
-          <div className="mono mb-2 text-[11px] tracking-[3px] text-secondary">VERDICT</div>
+          <div className="mono mb-2 text-[11px] text-secondary">{tx("VERDICT")}</div>
           <VerdictWord word={v.label} color={v.color} />
         </div>
         <ConfidenceBand band={result.confidence_band || "low"} color={v.color} archive={archive} />
@@ -135,14 +136,14 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
 
       <div className="flex flex-col gap-6 p-5 sm:p-8">
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
-          <Chip label="CLAIM TYPE" value={result.claim_type || "—"} color="#6EA2FF" />
-          <Chip label="URGENCY" value={result.urgency || "—"} color={LEVEL_COLORS[result.urgency] || "#71717a"} />
-          <Chip label="HARM LEVEL" value={result.harm_level || "—"} color={LEVEL_COLORS[result.harm_level] || "#71717a"} />
-          <Chip label="TIME" value={seconds} color="#18181b" />
+          <Chip label={tx("Claim type")} value={result.claim_type || "—"} color="#6EA2FF" />
+          <Chip label={tx("URGENCY")} value={result.urgency || "—"} color={LEVEL_COLORS[result.urgency] || "#71717a"} />
+          <Chip label={tx("Harm level")} value={result.harm_level || "—"} color={LEVEL_COLORS[result.harm_level] || "#71717a"} />
+          <Chip label={tx("TIME")} value={seconds} color="#18181b" />
         </div>
 
         <div>
-          <SectionLabel>Claim analyzed</SectionLabel>
+          <SectionLabel>{tx("Claim analyzed")}</SectionLabel>
           <blockquote
             className="m-0 text-[15px] leading-relaxed text-secondary"
             style={{
@@ -159,8 +160,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
             {result.input_type && <span>INPUT: {result.input_type.toUpperCase()}</span>}
             {result.used_ultra && (
               <span className="flex items-center gap-1 text-red">
-                <Zap size={11} /> ESCALATED TO ULTRA
-              </span>
+                <Zap size={11} />{" "}{tx("Escalated to Ultra")}</span>
             )}
             {result.harm_type && <span style={{ color: HARM_COLORS[result.harm_type] }}>HARM: {result.harm_type}</span>}
             {result.image_info?.label && (
@@ -174,7 +174,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
           </div>
           {result.image_info?.cues?.length > 0 && (
             <div className="mt-3 text-[12.5px] text-secondary">
-              <span className="mono text-[10px] tracking-[2px] text-muted">VISIBLE IN THE SCREENSHOT (NOT USED FOR THE VERDICT)</span>
+              <span className="mono text-[10px] text-muted">{tx("Visible in the screenshot (not used for the verdict)")}</span>
               <ul className="m-0 mt-1 list-disc pl-5">
                 {result.image_info.cues.map((cue) => (
                   <li key={cue}>{cue}</li>
@@ -185,11 +185,11 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         </div>
 
         <div>
-          <SectionLabel>What we found</SectionLabel>
+          <SectionLabel>{tx("What we found")}</SectionLabel>
           <p className="text-[16px] leading-relaxed text-primary">{result.summary}</p>
           {showLocal && (
             <p className="mt-3 rounded-md border border-subtle bg-surface p-4 text-[15px] leading-relaxed text-primary">
-              <span className="mono mb-1 block text-[10px] tracking-[2px] text-secondary">
+              <span className="mono mb-1 block text-[10px] text-secondary">
                 IN {(result.language_name || "YOUR LANGUAGE").toUpperCase()}
               </span>
               {result.summary_local}
@@ -201,7 +201,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         {unverified && <HonestUncertainty result={result} prominent />}
 
         {result.reasoning_chain?.length > 0 && (
-          <Accordion title="Reasoning chain" count={result.reasoning_chain.length} countLabel="steps" defaultOpen={!compact && !unverified}>
+          <Accordion title={tx("Reasoning chain")} count={result.reasoning_chain.length} countLabel="steps" defaultOpen={!compact && !unverified}>
             <ol className="relative m-0 flex list-none flex-col gap-4 p-0">
               {result.reasoning_chain.map((step, i) => (
                 <li key={i} className="relative flex gap-4">
@@ -223,7 +223,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
             </ol>
             {result.contradictions?.length > 0 && (
               <div className="mt-6">
-                <div className="mono mb-2 text-[10.5px] tracking-[2px] text-orange">CONTRADICTIONS &amp; MANIPULATION MARKERS</div>
+                <div className="mono mb-2 text-[10.5px] text-orange">CONTRADICTIONS &amp; MANIPULATION MARKERS</div>
                 <ul className="m-0 flex list-none flex-col gap-2 p-0">
                   {result.contradictions.map((c, i) => (
                     <li key={i} className="flex gap-2 text-[13px] text-secondary">
@@ -244,7 +244,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         )}
 
         {result.sources?.length > 0 && (
-          <Accordion title="Sources found" count={result.sources.length} countLabel="sources">
+          <Accordion title={tx("Sources found")} count={result.sources.length} countLabel="sources">
             <div className="flex flex-col gap-2.5">
               {result.sources.map((s) => (
                 <SourceCard key={s.url} s={s} />
@@ -254,14 +254,14 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         )}
 
         {!unverified && (result.evidence_gaps?.length > 0 || result.checks_to_do?.length > 0) && (
-          <Accordion title="What is still missing" count={result.evidence_gaps?.length || 0} countLabel="gaps">
+          <Accordion title={tx("What is still missing")} count={result.evidence_gaps?.length || 0} countLabel="gaps">
             <HonestUncertainty result={result} prominent={false} />
           </Accordion>
         )}
 
         {result.myth && result.fact && (
           <div>
-            <SectionLabel>Myth vs fact</SectionLabel>
+            <SectionLabel>{tx("Myth vs fact")}</SectionLabel>
             <MythVsFact result={result} />
           </div>
         )}
@@ -279,16 +279,16 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
         <SharingBar sharing={sharing} url={result.registry_url} />
 
         {!archive && (
-          <Accordion title="Details">
-            <DetailRow label="CONFIDENCE">{pct(result.confidence)}</DetailRow>
-            <DetailRow label="MODEL VERDICT">
+          <Accordion title={tx("Details")}>
+            <DetailRow label={tx("CONFIDENCE")}>{pct(result.confidence)}</DetailRow>
+            <DetailRow label={tx("Model verdict")}>
               {result.model_verdict || "—"} {result.model_confidence != null && `(${pct(result.model_confidence)})`}
             </DetailRow>
-            {gated && <DetailRow label="GATED TO">UNVERIFIED by the evidence check</DetailRow>}
-            {result.harm_score != null && <DetailRow label="HARM SEVERITY">{result.harm_score} / 10</DetailRow>}
-            {result.version > 1 && <DetailRow label="VERSION">v{result.version}</DetailRow>}
-            {result.view_count != null && <DetailRow label="REGISTRY VIEWS">{result.view_count}</DetailRow>}
-            {models.length > 0 && <DetailRow label="MODELS">{models.join(" · ")}</DetailRow>}
+            {gated && <DetailRow label={tx("Gated to")}>{tx("UNVERIFIED by the evidence check")}</DetailRow>}
+            {result.harm_score != null && <DetailRow label={tx("Harm severity")}>{result.harm_score} / 10</DetailRow>}
+            {result.version > 1 && <DetailRow label={tx("VERSION")}>v{result.version}</DetailRow>}
+            {result.view_count != null && <DetailRow label={tx("Registry views")}>{result.view_count}</DetailRow>}
+            {models.length > 0 && <DetailRow label={tx("MODELS")}>{models.join(" · ")}</DetailRow>}
           </Accordion>
         )}
       </div>

@@ -25,6 +25,7 @@ import OutgoingQueue from "@/components/agent/OutgoingQueue";
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import ShieldBadge from "@/components/shield/ShieldBadge";
+import { tx, txWord } from "@/lib/i18n";
 import {
   listInbox,
   listDemoEmails,
@@ -78,15 +79,15 @@ function EmailRow({ email }) {
               <span className="pill text-[9.5px] border-subtle text-secondary uppercase">{email.source}</span>
             )}
             {email.quarantined && (
-              <span className="pill text-[9.5px] bg-red/10 border-red/40 text-red">QUARANTINED</span>
+              <span className="pill text-[9.5px] bg-red/10 border-red/40 text-red">{tx("QUARANTINED")}</span>
             )}
             {email.reported_phishing && (
-              <span className="pill text-[9.5px] bg-orange/10 border-orange/40 text-orange">REPORTED</span>
+              <span className="pill text-[9.5px] bg-orange/10 border-orange/40 text-orange">{tx("REPORTED")}</span>
             )}
           </div>
 
           <h2 className="mt-2 text-[15px] font-semibold text-primary transition-colors group-hover:text-red">
-            {escapeSuspiciousCharacters(email.subject || email.demo_name || "Untitled Email")}
+            {escapeSuspiciousCharacters(email.subject || email.demo_name || tx("Untitled Email"))}
           </h2>
 
           <div className="mono mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-secondary">
@@ -104,11 +105,10 @@ function EmailRow({ email }) {
         </div>
 
         <div className="mt-2 flex shrink-0 items-center justify-between sm:mt-0 sm:flex-col sm:items-end">
-          <div className="mono text-[12px] font-bold text-secondary">
-            Score: <span className={scoreClass(email.score)}>{email.score ?? "–"}/100</span>
+          <div className="mono text-[12px] font-bold text-secondary">{tx("Score:")}{" "}<span className={scoreClass(email.score)}>{email.score ?? "–"}/100</span>
           </div>
           <div className="flex items-center gap-1 text-[12px] text-secondary group-hover:text-primary mt-1">
-            <span>View Trust Report</span>
+            <span>{tx("View Trust Report")}</span>
             <ArrowRight size={13} className="transition-transform group-hover:translate-x-1" />
           </div>
         </div>
@@ -158,7 +158,7 @@ export default function ShieldInboxPage() {
     } catch (err) {
       console.error("Inbox load error:", err);
       setView("session");
-      setError({ status: err.status, message: err.message || "Failed to load emails from Shield inbox." });
+      setError({ status: err.status, message: err.message || tx("Failed to load emails from Shield inbox.") });
     } finally {
       setLoading(false);
     }
@@ -235,7 +235,7 @@ export default function ShieldInboxPage() {
   const handleScan = async (e) => {
     e.preventDefault();
     if (!emlFile && !rawText.trim()) {
-      toast.error("Paste an email or choose an .eml file first.");
+      toast.error(tx("Paste an email or choose an .eml file first."));
       return;
     }
     setScanning(true);
@@ -248,7 +248,7 @@ export default function ShieldInboxPage() {
         payload = { raw: rawText, source: "paste", mode: scanMode };
       }
       const res = await analyzeMessage(payload);
-      toast.success(res.cached ? "Already checked before: showing the saved report." : "Email submitted for analysis.");
+      toast.success(res.cached ? tx("Already checked before: showing the saved report.") : tx("Email submitted for analysis."));
       setRawText("");
       setEmlFile(null);
       if (fileInput.current) fileInput.current.value = "";
@@ -280,31 +280,26 @@ export default function ShieldInboxPage() {
           <div>
             <div className="flex items-center gap-2">
               <Mail className="text-red" size={22} />
-              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">
-                Email Trust Inbox
-              </h1>
+              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">{tx("Email Trust Inbox")}</h1>
             </div>
-            <p className="mt-1 text-[13px] text-secondary">
-              Checks every message for hidden text, prompt injection, spoofed senders, bad links, QR codes and scams.
-            </p>
+            <p className="mt-1 text-[13px] text-secondary">{tx("Checks every message for hidden text, prompt injection, spoofed senders, bad links, QR codes and scams.")}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" onClick={() => setPasteOpen((o) => !o)} className="btn-ghost">
-              <ScanLine size={13} /> <span>Check an Email</span>
+              <ScanLine size={13} /> <span>{tx("Check an Email")}</span>
             </button>
             <button type="button" data-tour="demo-open" onClick={loadDemos} className="btn-red !py-2 !px-4 !text-[12.5px]">
-              <Play size={13} /> Run Demo Emails
-            </button>
+              <Play size={13} />{" "}{tx("Run Demo Emails")}</button>
             <button
               type="button"
               onClick={fetchInbox}
               disabled={loading}
               className="btn-ghost"
-              aria-label="Refresh inbox"
+              aria-label={tx("Refresh inbox")}
             >
               <RotateCw size={13} className={loading ? "animate-spin" : ""} />
-              <span>Refresh</span>
+              <span>{tx("Refresh")}</span>
             </button>
           </div>
         </div>
@@ -314,12 +309,10 @@ export default function ShieldInboxPage() {
           <form onSubmit={handleScan} className="mb-6 rounded-lg border border-subtle bg-surface p-4 sm:p-5">
             <div className="flex items-center gap-2 mb-2">
               <ScanLine size={16} className="text-red" />
-              <h2 className="font-display text-[15px] font-bold text-primary">Check an email</h2>
+              <h2 className="font-display text-[15px] font-bold text-primary">{tx("Check an email")}</h2>
             </div>
-            <p className="text-[12.5px] text-secondary mb-3">
-              Paste the full source (in Gmail: ⋮ → <em>Show original</em>; in Outlook: <em>View message source</em>) for
-              the best result, or just the text. Or upload a saved <code>.eml</code> file. No token needed.
-            </p>
+            <p className="text-[12.5px] text-secondary mb-3">{tx("Paste the full source (in Gmail: ⋮ →")}{" "}<em>{tx("Show original")}</em>; in Outlook: <em>{tx("View message source")}</em>) for
+              the best result, or just the text. Or upload a saved <code>.eml</code>{" "}{tx("file. No token needed.")}</p>
             <textarea
               value={rawText}
               onChange={(e) => {
@@ -335,7 +328,7 @@ export default function ShieldInboxPage() {
               <div className="flex flex-wrap items-center gap-3">
                 <label className="btn-ghost cursor-pointer !py-1.5 !text-[12px]">
                   <Upload size={13} />
-                  <span>{emlFile ? escapeSuspiciousCharacters(emlFile.name) : "Upload .eml"}</span>
+                  <span>{emlFile ? escapeSuspiciousCharacters(emlFile.name) : tx("Upload .eml")}</span>
                   <input
                     ref={fileInput}
                     type="file"
@@ -357,30 +350,28 @@ export default function ShieldInboxPage() {
                       if (fileInput.current) fileInput.current.value = "";
                     }}
                   >
-                    Remove file
-                  </button>
+{tx("Remove file")}
+</button>
                 )}
                 <label className="flex items-center gap-2 text-[12px] text-secondary">
-                  <span>Mode</span>
+                  <span>{tx("Mode")}</span>
                   <select
                     value={scanMode}
                     onChange={(e) => setScanMode(e.target.value)}
                     className="rounded border border-subtle bg-card px-2 py-1 text-[12px] text-primary"
                   >
-                    <option value="rules">Rules only (instant, no AI)</option>
-                    <option value="full">Full (rules + AI reader + fact check)</option>
+                    <option value="rules">{tx("Rules only (instant, no AI)")}</option>
+                    <option value="full">{tx("Full (rules + AI reader + fact check)")}</option>
                   </select>
                 </label>
               </div>
               <button type="submit" disabled={scanning} className="btn-red !py-2 !px-5 !text-[13px]">
                 {scanning ? (
                   <>
-                    <RotateCw size={13} className="animate-spin" /> Scanning...
-                  </>
+                    <RotateCw size={13} className="animate-spin" />{" "}{tx("Scanning...")}</>
                 ) : (
                   <>
-                    <ScanLine size={13} /> Scan
-                  </>
+                    <ScanLine size={13} />{" "}{tx("Scan")}</>
                 )}
               </button>
             </div>
@@ -395,12 +386,12 @@ export default function ShieldInboxPage() {
                 {error?.status === 503 ? <ServerOff size={17} /> : error?.status === 401 ? <Lock size={17} /> : <ListChecks size={17} />}
               </div>
               <div className="text-[12.5px] text-secondary">
-                <div className="font-semibold text-primary text-[13.5px]">My checks (this browser tab)</div>
+                <div className="font-semibold text-primary text-[13.5px]">{tx("My checks (this browser tab)")}</div>
                 {error?.status === 401
-                  ? "Your session has ended, so only the messages you checked in this tab are shown. Sign in again to see your inbox."
+                  ? tx("Your session has ended, so only the messages you checked in this tab are shown. Sign in again to see your inbox.")
                   : error
                   ? `Your inbox could not be loaded (${error.message}), so only the messages you checked in this tab are shown.`
-                  : "The messages you checked in this tab."}
+                  : tx("The messages you checked in this tab.")}
               </div>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -413,8 +404,7 @@ export default function ShieldInboxPage() {
                   }}
                   className="btn-ghost !py-1.5 !text-[12px]"
                 >
-                  <Trash2 size={12} /> Clear list
-                </button>
+                  <Trash2 size={12} />{" "}{tx("Clear list")}</button>
               )}
               <SignInAgain />
             </div>
@@ -425,9 +415,7 @@ export default function ShieldInboxPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-subtle bg-surface p-3">
           <div className="flex items-center gap-2">
             <Filter size={14} className="text-secondary" />
-            <span className="mono text-[11px] tracking-[1.5px] uppercase text-secondary">
-              Filter by Verdict:
-            </span>
+            <span className="mono text-[11px] text-secondary">{tx("Filter by Verdict:")}</span>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -451,7 +439,7 @@ export default function ShieldInboxPage() {
                       : "border-subtle text-secondary hover:text-primary hover:bg-hover"
                   }`}
                 >
-                  {label}
+                  {txWord(label)}
                 </button>
               );
             })}
@@ -480,8 +468,7 @@ export default function ShieldInboxPage() {
             <AlertCircle size={24} className="mx-auto mb-3 text-red" />
             <p className="mx-auto max-w-md text-[13px] text-secondary">{error.message}</p>
             <button type="button" onClick={fetchInbox} className="btn-red !py-2 !px-5 !text-[13px] mt-4">
-              <RotateCw size={14} /> Retry
-            </button>
+              <RotateCw size={14} />{" "}{tx("Retry")}</button>
           </div>
         )}
 
@@ -491,25 +478,21 @@ export default function ShieldInboxPage() {
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-surface text-secondary">
               <InboxIcon size={24} />
             </div>
-            <h3 className="font-display text-[16px] font-bold text-primary">No Analyzed Messages Found</h3>
+            <h3 className="font-display text-[16px] font-bold text-primary">{tx("No Analyzed Messages Found")}</h3>
             <p className="mx-auto mt-1 max-w-sm text-[13px] text-secondary">
               {activeFilter !== "ALL"
                 ? `No messages matched the '${activeFilter}' verdict filter.`
-                : "Run the seeded demo attack cases or check an email of your own."}
+                : tx("Run the seeded demo attack cases or check an email of your own.")}
             </p>
             <div className="mt-5 flex justify-center gap-3">
               {activeFilter !== "ALL" ? (
-                <button type="button" onClick={() => setActiveFilter("ALL")} className="btn-ghost">
-                  Clear Filter
-                </button>
+                <button type="button" onClick={() => setActiveFilter("ALL")} className="btn-ghost">{tx("Clear Filter")}</button>
               ) : (
                 <>
                   <button type="button" data-tour="demo-open" onClick={loadDemos} className="btn-red !py-2 !px-5 !text-[13px]">
-                    <Play size={13} /> Load Demo Emails
-                  </button>
+                    <Play size={13} />{" "}{tx("Load Demo Emails")}</button>
                   <button type="button" onClick={() => setPasteOpen(true)} className="btn-ghost">
-                    <ScanLine size={13} /> Check an Email
-                  </button>
+                    <ScanLine size={13} />{" "}{tx("Check an Email")}</button>
                 </>
               )}
             </div>
@@ -538,9 +521,7 @@ export default function ShieldInboxPage() {
             <div className="flex items-center justify-between p-5 border-b border-subtle">
               <div className="flex items-center gap-2">
                 <Play className="text-red" size={18} />
-                <h3 id="demo-modal-title" className="font-display text-[16px] font-bold text-primary">
-                  Run Seeded Demo Emails
-                </h3>
+                <h3 id="demo-modal-title" className="font-display text-[16px] font-bold text-primary">{tx("Run Seeded Demo Emails")}</h3>
               </div>
               <button
                 type="button"
@@ -549,16 +530,14 @@ export default function ShieldInboxPage() {
                   setDemoModalOpen(false);
                 }}
                 className="rounded p-1 text-secondary hover:text-primary hover:bg-hover"
-                aria-label="Close dialog"
+                aria-label={tx("Close dialog")}
               >
                 ✕
               </button>
             </div>
 
             <div className="p-4 text-[12.5px] text-secondary border-b border-subtle bg-card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Benign mail, hidden-text injections, lookalike senders, Hindi and Telugu scams, UPI fraud and a QR code.
-              </span>
+              <span>{tx("Benign mail, hidden-text injections, lookalike senders, Hindi and Telugu scams, UPI fraud and a QR code.")}</span>
               <button
                 type="button"
                 disabled={Boolean(runningDemo) || batch?.running || demoList.length === 0}
@@ -594,7 +573,7 @@ export default function ShieldInboxPage() {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="mono text-[10.5px] text-red font-semibold uppercase">{demo.name}</span>
+                        <span className="mono text-[10.5px] text-red font-semibold">{demo.name}</span>
                       </div>
                       <div className="font-medium text-[13.5px] text-primary truncate mt-1">
                         {escapeSuspiciousCharacters(demo.subject || demo.name)}
@@ -628,12 +607,12 @@ export default function ShieldInboxPage() {
                         {isRunning ? (
                           <>
                             <RotateCw size={12} className="animate-spin text-red" />
-                            <span>Scanning...</span>
+                            <span>{tx("Scanning...")}</span>
                           </>
                         ) : (
                           <>
                             <Play size={12} className="text-red" />
-                            <span>Analyze</span>
+                            <span>{tx("Analyze")}</span>
                           </>
                         )}
                       </button>
@@ -652,8 +631,8 @@ export default function ShieldInboxPage() {
                 }}
                 className="btn-ghost"
               >
-                Close
-              </button>
+{tx("Close")}
+</button>
             </div>
           </div>
         </div>

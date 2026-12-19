@@ -5,7 +5,7 @@ export function VerdictBadge({ verdict, size = "sm" }) {
   const big = size === "lg";
   return (
     <span
-      className="inline-flex items-center justify-center rounded-md font-display font-bold tracking-[1px]"
+      className="inline-flex items-center justify-center rounded-md font-display font-bold"
       style={{
         background: s.color,
         color: s.text,
@@ -56,7 +56,7 @@ export function StanceBadge({ stance }) {
   };
   const s = map[stance] || map.NEUTRAL;
   return (
-    <span className="mono text-[10px] tracking-[1px]" style={{ color: s.c }}>
+    <span className="mono text-[10px]" style={{ color: s.c }}>
       {s.t}
     </span>
   );

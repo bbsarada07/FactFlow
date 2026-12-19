@@ -139,10 +139,35 @@ export async function fetchMe() {
 }
 
 export async function signOut() {
-  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: csrfHeaders("POST") }).catch(() => {});
+  const res = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: csrfHeaders("POST") }).catch(() => null);
+  const body = res ? await res.json().catch(() => ({})) : {};
   await leaveFirebase();
   csrfToken = null;
-  window.location.assign("/login?signed_out=1");
+  // Another account is still signed in on this browser: carry on as that account, on the same page.
+  if (body.switched_to) window.location.reload();
+  else window.location.assign("/login?signed_out=1");
+}
+
+/** Every account signed in on this browser (the active one first). */
+export async function listAccounts() {
+  const res = await fetch("/api/auth/accounts", { credentials: "same-origin", cache: "no-store" });
+  if (!res.ok) throw new Error("Could not load your accounts.");
+  return res.json();
+}
+
+/** Make another signed-in account the active one, then reload so every page shows that account's data. */
+export async function switchAccount(userId) {
+  const res = await fetch("/api/auth/switch", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...csrfHeaders("POST") },
+    body: JSON.stringify({ user_id: userId }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((typeof body.detail === "string" && body.detail) || "Could not switch accounts. Please try again.");
+  await leaveFirebase();
+  csrfToken = null;
+  window.location.reload();
 }
 
 /** Loads the signed-in user once for the whole app.

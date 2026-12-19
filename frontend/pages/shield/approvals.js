@@ -25,6 +25,7 @@ import OutgoingQueue from "@/components/agent/OutgoingQueue";
 import ShieldNav from "@/components/shield/ShieldNav";
 import SignInAgain from "@/components/SignInAgain";
 import ShieldBadge from "@/components/shield/ShieldBadge";
+import { tx, txWord } from "@/lib/i18n";
 import {
   listApprovals,
   decideApproval,
@@ -53,7 +54,7 @@ export default function ShieldApprovalsPage() {
       console.error("Error loading approvals:", err);
       setError({
         status: err.status,
-        message: err.message || "Failed to load approval requests.",
+        message: err.message || tx("Failed to load approval requests."),
       });
     } finally {
       setLoading(false);
@@ -66,7 +67,7 @@ export default function ShieldApprovalsPage() {
 
   const handleDecision = async (approval, decision) => {
     if (!approval.token) {
-      toast.error("Missing single-use approval token. Please refresh the page.");
+      toast.error(tx("Missing single-use approval token. Please refresh the page."));
       return;
     }
 
@@ -80,22 +81,22 @@ export default function ShieldApprovalsPage() {
       toast.success(
         decision === "approve"
           ? isSend
-            ? "Queued: it goes out in a couple of minutes, and you can still undo it below."
-            : "Approved once."
+            ? tx("Queued: it goes out in a couple of minutes, and you can still undo it below.")
+            : tx("Approved once.")
           : isSend
-            ? "Not sent."
-            : "Denied. Nothing was done."
+            ? tx("Not sent.")
+            : tx("Denied. Nothing was done.")
       );
       // Refresh list
       await fetchApprovals();
     } catch (err) {
       console.error("Decision error:", err);
       if (err.status === 403) {
-        toast.error("Forbidden (403): Approval token was invalid or mismatched.");
+        toast.error(tx("Forbidden (403): Approval token was invalid or mismatched."));
       } else if (err.status === 409) {
-        toast.error("Conflict (409): This approval was already decided.");
+        toast.error(tx("Conflict (409): This approval was already decided."));
       } else if (err.status === 410) {
-        toast.error("This request has expired. Nothing was done.");
+        toast.error(tx("This request has expired. Nothing was done."));
       } else {
         toast.error(`Error (${err.status}): ${err.message}`);
       }
@@ -118,13 +119,9 @@ export default function ShieldApprovalsPage() {
           <div>
             <div className="flex items-center gap-2">
               <CheckSquare className="text-red" size={22} />
-              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">
-                Needs you
-              </h1>
+              <h1 className="font-display text-[22px] font-bold text-primary sm:text-[26px]">{tx("Needs you")}</h1>
             </div>
-            <p className="mt-1 text-[13px] text-secondary">
-              Your agent did not act on these on its own. Nothing happens until you decide.
-            </p>
+            <p className="mt-1 text-[13px] text-secondary">{tx("Your agent did not act on these on its own. Nothing happens until you decide.")}</p>
           </div>
 
           <button
@@ -134,7 +131,7 @@ export default function ShieldApprovalsPage() {
             className="btn-ghost self-start sm:self-auto"
           >
             <RotateCw size={13} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
+            <span>{tx("Refresh")}</span>
           </button>
         </div>
 
@@ -145,13 +142,8 @@ export default function ShieldApprovalsPage() {
         <div className="mb-6 rounded-lg border border-subtle bg-surface p-4 text-[12.5px] leading-relaxed text-secondary">
           <div className="flex items-center gap-2 text-primary font-semibold mb-1">
             <Shield size={15} className="text-red shrink-0" />
-            <span>How your agent decides</span>
-          </div>
-          It answers routine mail from people you already write to on its own. Anything about money, passwords or ID
-          numbers, first-time senders, invitations, unverified senders and hidden instructions waits here. Whatever you
-          approve is sent from your Gmail after a short delay, so you can still <strong className="text-primary">undo</strong> it.
-          Instructions hidden inside an email are never carried out, and nothing is ever deleted.
-        </div>
+            <span>{tx("How your agent decides")}</span>
+          </div>{tx("It answers routine mail from people you already write to on its own. Anything about money, passwords or ID numbers, first-time senders, invitations, unverified senders and hidden instructions waits here. Whatever you approve is sent from your Gmail after a short delay, so you can still")}{" "}<strong className="text-primary">{tx("undo")}</strong>{" "}{tx("it. Instructions hidden inside an email are never carried out, and nothing is ever deleted.")}</div>
 
         {/* Filter Bar */}
         <div className="mb-6 flex flex-wrap gap-1.5 border-b border-subtle pb-3">
@@ -162,13 +154,13 @@ export default function ShieldApprovalsPage() {
                 key={s}
                 type="button"
                 onClick={() => setFilter(s)}
-                className={`pill text-[11px] uppercase transition-all ${
+                className={`pill text-[11px] transition-all ${
                   active
                     ? "bg-red/15 border-red/50 text-red font-bold"
                     : "border-subtle text-secondary hover:text-primary hover:bg-hover"
                 }`}
               >
-                {s}
+                {txWord(s)}
               </button>
             );
           })}
@@ -195,16 +187,16 @@ export default function ShieldApprovalsPage() {
             </div>
             <h3 className="font-display text-[16px] font-bold text-primary">
               {error.status === 401
-                ? "Sign-in required"
+                ? tx("Sign-in required")
                 : error.status === 503
-                ? "Approvals Disabled (503)"
-                : "Unable to Load Approvals"}
+                ? tx("Approvals Disabled (503)")
+                : tx("Unable to Load Approvals")}
             </h3>
             <p className="mx-auto mt-2 max-w-md text-[13px] text-secondary">
               {error.status === 401
-                ? "Your session has ended. Sign in again to see your approvals."
+                ? tx("Your session has ended. Sign in again to see your approvals.")
                 : error.status === 503
-                ? "The backend is missing the APPROVAL_SECRET configuration (must be at least 32 characters)."
+                ? tx("The backend is missing the APPROVAL_SECRET configuration (must be at least 32 characters).")
                 : error.message}
             </p>
             <div className="mt-4 flex justify-center gap-3">
@@ -216,8 +208,7 @@ export default function ShieldApprovalsPage() {
                   onClick={fetchApprovals}
                   className="btn-red !py-2 !px-5 !text-[13px]"
                 >
-                  <RotateCw size={14} /> Retry
-                </button>
+                  <RotateCw size={14} />{" "}{tx("Retry")}</button>
               )}
             </div>
           </div>
@@ -227,10 +218,10 @@ export default function ShieldApprovalsPage() {
         {!loading && !error && approvals.length === 0 && (
           <div className="rounded-lg border border-subtle bg-card p-10 text-center">
             <CheckSquare size={32} className="text-secondary mx-auto mb-2 opacity-50" />
-            <h3 className="font-display text-[16px] font-bold text-primary">No Approval Requests</h3>
+            <h3 className="font-display text-[16px] font-bold text-primary">{tx("No Approval Requests")}</h3>
             <p className="text-[13px] text-secondary mt-1">
               {filter === "pending"
-                ? "Nothing needs you right now. Your agent will ask here when something does."
+                ? tx("Nothing needs you right now. Your agent will ask here when something does.")
                 : `No approvals found with status '${filter}'.`}
             </p>
           </div>
@@ -290,8 +281,7 @@ export default function ShieldApprovalsPage() {
                     </div>
 
                     {appr.target && (
-                      <div className="mono text-[12px] text-secondary mt-1">
-                        Target recipient/URL: <code className="text-primary">{appr.target}</code>
+                      <div className="mono text-[12px] text-secondary mt-1">{tx("Target recipient/URL:")}{" "}<code className="text-primary">{appr.target}</code>
                       </div>
                     )}
                   </div>
@@ -299,7 +289,7 @@ export default function ShieldApprovalsPage() {
                   {/* Evidence Box */}
                   {appr.evidence && (
                     <div className="mt-3 rounded border border-subtle bg-surface p-3 text-[12px]">
-                      <div className="mono text-[10.5px] text-secondary uppercase tracking-wider mb-1 flex items-center justify-between">
+                      <div className="mono text-[10.5px] text-secondary mb-1 flex items-center justify-between">
                         <span>Associated Step Evidence: {appr.evidence.task}</span>
                         {appr.evidence.label && (
                           <ShieldBadge label={appr.evidence.label} size="sm" />
@@ -317,7 +307,7 @@ export default function ShieldApprovalsPage() {
                   {appr.evidence?.proposed_items?.length > 0 && (
                     <div className="mt-3 rounded-md border border-subtle bg-surface p-3">
                       <div className="mb-1 text-[12.5px] text-secondary">
-                        {appr.evidence.task === "propose_calendar_event" ? "Approving adds this event:" : "Approving adds these tasks:"}
+                        {appr.evidence.task === "propose_calendar_event" ? tx("Approving adds this event:") : tx("Approving adds these tasks:")}
                       </div>
                       <ul className="m-0 list-disc pl-5 text-[13.5px] text-primary">
                         {appr.evidence.proposed_items.map((it, i) => (
@@ -339,8 +329,7 @@ export default function ShieldApprovalsPage() {
                     <div className="mt-3 rounded-md border border-subtle bg-surface p-3">
                       <div className="mb-2 flex flex-wrap items-center gap-2 text-[12.5px] text-secondary">
                         <Send size={13} className="text-red" />
-                        <span>
-                          Reply to <span className="text-primary">{appr.target}</span>
+                        <span>{tx("Reply to")}{" "}<span className="text-primary">{appr.target}</span>
                           {appr.evidence.subject ? <> · Re: {appr.evidence.subject}</> : null}
                         </span>
                         {appr.evidence.filename && (
@@ -355,7 +344,7 @@ export default function ShieldApprovalsPage() {
                           onChange={(e) => setDrafts((d) => ({ ...d, [appr.id]: e.target.value }))}
                           rows={Math.min(10, Math.max(4, (drafts[appr.id] ?? appr.evidence.draft).split("\n").length + 1))}
                           className="w-full resize-y rounded-md border border-subtle bg-card p-3 text-[13.5px] leading-relaxed text-primary focus:border-active focus:outline-none"
-                          aria-label="Reply text (you can edit it before sending)"
+                          aria-label={tx("Reply text (you can edit it before sending)")}
                         />
                       ) : (
                         <p className="m-0 whitespace-pre-wrap text-[13.5px] text-primary">{appr.evidence.draft}</p>
@@ -379,7 +368,7 @@ export default function ShieldApprovalsPage() {
                         <X size={14} /> Don&apos;t send
                       </button>
                       <button type="button" disabled={isDeciding} onClick={() => handleDecision(appr, "approve")} className="btn-red !py-2 !px-4 !text-[12.5px]">
-                        <Send size={14} /> {appr.evidence.filename ? "Send reply and file" : "Send reply"}
+                        <Send size={14} /> {appr.evidence.filename ? tx("Send reply and file") : tx("Send reply")}
                       </button>
                     </div>
                   )}
@@ -397,8 +386,7 @@ export default function ShieldApprovalsPage() {
                           onClick={() => handleDecision(appr, "deny")}
                           className="btn-red !py-2 !px-4 !text-[12.5px] flex items-center gap-1.5"
                         >
-                          <X size={14} /> Deny (Recommended)
-                        </button>
+                          <X size={14} />{" "}{tx("Deny (Recommended)")}</button>
 
                         {/* Approve Once is secondary */}
                         <button
@@ -407,8 +395,7 @@ export default function ShieldApprovalsPage() {
                           onClick={() => handleDecision(appr, "approve")}
                           className="btn-ghost !py-2 !px-4 !text-[12.5px] flex items-center gap-1.5 !border-green/40 hover:!bg-green/10 text-green"
                         >
-                          <Check size={14} /> Approve once
-                        </button>
+                          <Check size={14} />{" "}{tx("Approve once")}</button>
                       </div>
                     </div>
                   )}

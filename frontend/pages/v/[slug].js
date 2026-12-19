@@ -100,7 +100,7 @@ export default function PublicVerdictPage({ record, pageUrl, error }) {
 
         {record.versions?.length > 0 && (
           <div className="mt-6 rounded-md border border-subtle bg-card p-4">
-            <div className="mono mb-2 text-[10.5px] tracking-[2px] text-secondary">OTHER VERSIONS OF THIS CLAIM</div>
+            <div className="mono mb-2 text-[10.5px] text-secondary">Other versions of this claim</div>
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">
               {record.versions.map((v) => (
                 <li key={v.slug}>

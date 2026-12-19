@@ -11,7 +11,7 @@ export default function MockBanner() {
     >
       <AlertTriangle size={16} className="mt-0.5 shrink-0" />
       <span>
-        <strong>MOCK DATA:</strong> nothing on this page comes from the backend. Numbers, verdicts and approvals are
+        <strong>Mock data:</strong> nothing on this page comes from the backend. Numbers, verdicts and approvals are
         made-up examples, not results. Set <code>NEXT_PUBLIC_USE_MOCKS=false</code> (the default) to use the real API.
       </span>
     </div>

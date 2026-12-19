@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 
 import { cancelOutgoing, listOutgoing, sendOutgoingNow } from "@/lib/api";
 import { timeAgo } from "@/lib/theme";
+import { tx, uiLang } from "@/lib/i18n";
 
 const STATUS = {
   scheduled: ["#ea580c", "SENDING SOON"],
@@ -12,8 +13,9 @@ const STATUS = {
   cancelled: ["#71717a", "UNDONE"],
   failed: ["#e11d2e", "FAILED"],
 };
-const ORIGIN = { agent: "Your agent", approved: "You approved", user: "You wrote", digest: "Daily digest" };
-
+const ORIGIN_CACHE = {};
+// Built once per interface language, so its text follows the language switch.
+const ORIGIN = () => (ORIGIN_CACHE[uiLang()] ||= ({ agent: tx("Your agent"), approved: tx("You approved"), user: tx("You wrote"), digest: tx("Daily digest") }));
 function secondsLeft(sendAt, now) {
   return Math.max(0, Math.round((new Date(sendAt).getTime() - now) / 1000));
 }
@@ -60,8 +62,8 @@ export default function OutgoingQueue({ limit = 8, onlyActive = false }) {
     <section className="mb-6 rounded-lg border border-subtle bg-card">
       <div className="flex items-center gap-2 border-b border-subtle px-4 py-3">
         <Send size={15} className="text-red" />
-        <h2 className="m-0 font-display text-[15px] font-semibold text-primary">Sent for you</h2>
-        <span className="text-[12px] text-muted">· every message waits a little so you can undo it</span>
+        <h2 className="m-0 font-display text-[15px] font-semibold text-primary">{tx("Sent for you")}</h2>
+        <span className="text-[12px] text-muted">{tx("· every message waits a little so you can undo it")}</span>
       </div>
       <ul className="m-0 list-none divide-y divide-subtle p-0">
         {shown.map((m) => {
@@ -76,21 +78,18 @@ export default function OutgoingQueue({ limit = 8, onlyActive = false }) {
                     {m.status === "scheduled" ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : ""}
                   </span>
                   <span className="truncate text-primary">{m.subject || "(no subject)"}</span>
-                  {m.file_ids?.length > 0 && <Paperclip size={12} className="text-secondary" aria-label="has an attachment" />}
+                  {m.file_ids?.length > 0 && <Paperclip size={12} className="text-secondary" aria-label={tx("has an attachment")} />}
                 </div>
                 <div className="mt-0.5 truncate text-[12px] text-secondary">
-                  To {m.to} · {ORIGIN[m.origin] || m.origin} · {timeAgo(m.sent_at || m.created_at)}
+                  To {m.to} · {ORIGIN()[m.origin] || m.origin} · {timeAgo(m.sent_at || m.created_at)}
                   {m.error ? ` · ${m.error}` : ""}
                 </div>
               </div>
               {m.status === "scheduled" && (
                 <div className="flex shrink-0 gap-2">
-                  <button type="button" onClick={() => act(cancelOutgoing, m.id, "Undone: it will not be sent.")} className="btn-red !py-1.5 !px-3 !text-[12px]">
-                    <Undo2 size={13} /> Undo
-                  </button>
-                  <button type="button" onClick={() => act(sendOutgoingNow, m.id, "Sent.")} className="btn-ghost !py-1.5 !px-3 !text-[12px]">
-                    Send now
-                  </button>
+                  <button type="button" onClick={() => act(cancelOutgoing, m.id, tx("Undone: it will not be sent."))} className="btn-red !py-1.5 !px-3 !text-[12px]">
+                    <Undo2 size={13} />{" "}{tx("Undo")}</button>
+                  <button type="button" onClick={() => act(sendOutgoingNow, m.id, "Sent.")} className="btn-ghost !py-1.5 !px-3 !text-[12px]">{tx("Send now")}</button>
                 </div>
               )}
             </li>

@@ -1,6 +1,7 @@
 import { useInView } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tx, uiLang } from "@/lib/i18n";
 
 /*
  * Three flows, each described as data: boxes on a column/row grid, connectors between them, and the
@@ -11,41 +12,43 @@ import { useEffect, useMemo, useRef, useState } from "react";
 // Colours per kind of box: [accent, subtitle tint, fill]
 const KINDS = {
   io: ["#18181b", "#71717a", "#ffffff"],
-  nano: ["#2563eb", "#6EA2FF", "#0D1220"],
-  ultra: ["#e11d2e", "#FF6B6B", "#1A0709"],
-  gate: ["#E8B400", "#F2CF5B", "#17130A"],
-  src: ["#71717a", "#A8A8BC", "#ffffff"],
-  shield: ["#B04FD0", "#D08BE8", "#150A1A"],
-  ok: ["#16a34a", "#5CF0A6", "#07160E"],
-  wait: ["#ea580c", "#FF9A4D", "#1A0F06"],
-  block: ["#e11d2e", "#FF6B6B", "#1A0709"],
-  agent: ["#e11d2e", "#FF6B6B", "#1A0709"],
+  nano: ["#2563eb", "#1d4ed8", "#eff6ff"],
+  ultra: ["#e11d2e", "#be123c", "#fff1f2"],
+  gate: ["#ca8a04", "#a16207", "#fefce8"],
+  src: ["#71717a", "#52525b", "#ffffff"],
+  shield: ["#9333ea", "#7e22ce", "#faf5ff"],
+  ok: ["#16a34a", "#15803d", "#f0fdf4"],
+  wait: ["#ea580c", "#c2410c", "#fff7ed"],
+  block: ["#e11d2e", "#be123c", "#fff1f2"],
+  agent: ["#e11d2e", "#be123c", "#fff1f2"],
 };
-const IDLE = "#34344A";
+const IDLE = "#a1a1aa";
 
-const FLOWS = {
+const FLOWS_CACHE = {};
+// Built once per interface language, so its text follows the language switch.
+const FLOWS = () => (FLOWS_CACHE[uiLang()] ||= ({
   truth: {
     tab: "Fact-check",
-    heading: "How a claim becomes a verdict",
+    heading: tx("How a claim becomes a verdict"),
     gap: 40,
     rowH: 118,
     legend: [
-      ["nano", "Fast model (Nano)"],
-      ["ultra", "Large model (Ultra)"],
+      ["nano", tx("Fast model (Nano)")],
+      ["ultra", tx("Large model (Ultra)")],
       ["gate", "Guardrail"],
-      ["dashed", "Only when needed"],
+      ["dashed", tx("Only when needed")],
     ],
     nodes: [
-      { id: "in", col: 0, row: 1, title: "YOUR CLAIM", sub: "text · url · image", kind: "io" },
-      { id: "orch", col: 1, row: 1, title: "ORCHESTRATOR", sub: "agent 0 · router", kind: "nano" },
-      { id: "intake", col: 2, row: 1, title: "INTAKE", sub: "agent 1 · Nano", kind: "nano" },
-      { id: "tracer", col: 3, row: 1, title: "SOURCE TRACER", sub: "agent 2 · Nano", kind: "nano" },
-      { id: "evidence", col: 3, row: 2.2, title: "LIVE EVIDENCE", items: ["Google Fact Check", "NewsAPI · GDELT", "DuckDuckGo web"], kind: "src", w: 156 },
-      { id: "deep", col: 4, row: 0, title: "DEEP REASONING", sub: "agent 3 · Ultra", note: "only if needed", kind: "ultra", conditional: true, w: 152 },
-      { id: "gate", col: 5, row: 1, title: "HONESTY GATE", sub: "2+ strong sources", kind: "gate" },
-      { id: "explain", col: 6, row: 0.45, title: "EXPLAINER", sub: "agent 4 · Nano", kind: "nano" },
-      { id: "harm", col: 6, row: 1.55, title: "HARM ASSESSOR", sub: "agent 5 · Nano", kind: "nano" },
-      { id: "out", col: 7, row: 1, title: "VERDICT", sub: "with sources", kind: "io" },
+      { id: "in", col: 0, row: 1, title: tx("Your claim"), sub: "text · url · image", kind: "io" },
+      { id: "orch", col: 1, row: 1, title: "Orchestrator", sub: "agent 0 · router", kind: "nano" },
+      { id: "intake", col: 2, row: 1, title: "Intake", sub: "agent 1 · Nano", kind: "nano" },
+      { id: "tracer", col: 3, row: 1, title: tx("Source tracer"), sub: "agent 2 · Nano", kind: "nano" },
+      { id: "evidence", col: 3, row: 2.2, title: tx("Live evidence"), items: [tx("Google Fact Check"), tx("NewsAPI · GDELT"), tx("DuckDuckGo web")], kind: "src", w: 156 },
+      { id: "deep", col: 4, row: 0, title: tx("Deep reasoning"), sub: "agent 3 · Ultra", note: "only if needed", kind: "ultra", conditional: true, w: 152 },
+      { id: "gate", col: 5, row: 1, title: tx("Honesty gate"), sub: "2+ strong sources", kind: "gate" },
+      { id: "explain", col: 6, row: 0.45, title: "Explainer", sub: "agent 4 · Nano", kind: "nano" },
+      { id: "harm", col: 6, row: 1.55, title: tx("Harm assessor"), sub: "agent 5 · Nano", kind: "nano" },
+      { id: "out", col: 7, row: 1, title: "Verdict", sub: "with sources", kind: "io" },
     ],
     edges: [
       ["in", "orch"],
@@ -61,50 +64,50 @@ const FLOWS = {
       ["harm", "out"],
     ],
     steps: [
-      { nodes: ["in"], edges: [], title: "You submit a claim",
-        text: "Paste a forward, a link or a screenshot on the website, or send it from the browser extension or WhatsApp." },
-      { nodes: ["orch"], edges: [["in>orch"]], title: "The Orchestrator routes it",
-        text: "It reads the text out of screenshots, opens links, matches known rumour patterns, and withholds claims about private people." },
-      { nodes: ["intake"], edges: [["orch>intake"]], title: "Intake finds the claim",
-        text: "A fast model pulls out the one checkable claim, its language and how urgent it is." },
-      { nodes: ["tracer", "evidence"], edges: [["intake>tracer"], ["tracer>evidence"]], title: "Source Tracer gathers evidence",
-        text: "It searches Google Fact Check, NewsAPI, GDELT and the open web, then ranks every source on a fixed credibility list, never on the model's opinion." },
-      { nodes: ["deep"], edges: [["tracer>deep"]], badge: "only if needed", title: "Deep Reasoning, only when needed",
-        text: "If confidence is below 85% or the claim is CRITICAL, a large model breaks it into sub-claims and hunts for contradictions. Otherwise this step is skipped." },
-      { nodes: ["gate"], edges: [["deep>gate", "tracer>gate"]], title: "The honesty gate",
-        text: "Without at least two high-credibility sources the answer is UNVERIFIED, and every reason has to point to a source. No guessing." },
-      { nodes: ["explain", "harm"], edges: [["gate>explain", "gate>harm"]], badge: "in parallel", title: "Explain and assess harm, in parallel",
-        text: "The Explainer writes a plain-language correction in your language while the Harm Assessor scores the risk, both at the same time." },
-      { nodes: ["out"], edges: [["explain>out", "harm>out"]], title: "Your verdict",
-        text: "TRUE, FALSE, MISLEADING or UNVERIFIED, with its sources, a confidence band and a correction you can forward." },
+      { nodes: ["in"], edges: [], title: tx("You submit a claim"),
+        text: tx("Paste a forward, a link or a screenshot on the website, or send it from the browser extension or WhatsApp.") },
+      { nodes: ["orch"], edges: [["in>orch"]], title: tx("The Orchestrator routes it"),
+        text: tx("It reads the text out of screenshots, opens links, matches known rumour patterns, and withholds claims about private people.") },
+      { nodes: ["intake"], edges: [["orch>intake"]], title: tx("Intake finds the claim"),
+        text: tx("A fast model pulls out the one checkable claim, its language and how urgent it is.") },
+      { nodes: ["tracer", "evidence"], edges: [["intake>tracer"], ["tracer>evidence"]], title: tx("Source Tracer gathers evidence"),
+        text: tx("It searches Google Fact Check, NewsAPI, GDELT and the open web, then ranks every source on a fixed credibility list, never on the model's opinion.") },
+      { nodes: ["deep"], edges: [["tracer>deep"]], badge: "only if needed", title: tx("Deep Reasoning, only when needed"),
+        text: tx("If confidence is below 85% or the claim is CRITICAL, a large model breaks it into sub-claims and hunts for contradictions. Otherwise this step is skipped.") },
+      { nodes: ["gate"], edges: [["deep>gate", "tracer>gate"]], title: tx("The honesty gate"),
+        text: tx("Without at least two high-credibility sources the answer is UNVERIFIED, and every reason has to point to a source. No guessing.") },
+      { nodes: ["explain", "harm"], edges: [["gate>explain", "gate>harm"]], badge: "in parallel", title: tx("Explain and assess harm, in parallel"),
+        text: tx("The Explainer writes a plain-language correction in your language while the Harm Assessor scores the risk, both at the same time.") },
+      { nodes: ["out"], edges: [["explain>out", "harm>out"]], title: tx("Your verdict"),
+        text: tx("TRUE, FALSE, MISLEADING or UNVERIFIED, with its sources, a confidence band and a correction you can forward.") },
     ],
   },
 
   mail: {
-    tab: "Mail agent + Shield",
-    heading: "How every email is handled",
+    tab: tx("Mail agent + Shield"),
+    heading: tx("How every email is handled"),
     gap: 34,
     rowH: 112,
     legend: [
-      ["shield", "Shield checks"],
+      ["shield", tx("Shield checks")],
       ["gate", "Guardrail"],
-      ["ok", "Done by the agent"],
-      ["wait", "Waits for you"],
+      ["ok", tx("Done by the agent")],
+      ["wait", tx("Waits for you")],
       ["block", "Blocked"],
     ],
     nodes: [
-      { id: "in", col: 0, row: 1, title: "NEW EMAIL", sub: "your Gmail", kind: "io" },
-      { id: "parse", col: 1, row: 1, title: "TWO VIEWS", items: ["What you see", "What an AI reads", "Files & QR codes"], kind: "shield", w: 150 },
-      { id: "scan", col: 2, row: 1, title: "SHIELD SCAN",
-        items: ["Hidden text", "Prompt injection", "Sender authenticity", "Links & QR codes", "Scam patterns", "Claims → fact-check"], kind: "shield", w: 176 },
-      { id: "verdict", col: 3, row: 1, title: "RISK VERDICT",
+      { id: "in", col: 0, row: 1, title: tx("New email"), sub: "your Gmail", kind: "io" },
+      { id: "parse", col: 1, row: 1, title: tx("Two views"), items: [tx("What you see"), tx("What an AI reads"), tx("Files & QR codes")], kind: "shield", w: 150 },
+      { id: "scan", col: 2, row: 1, title: tx("Shield scan"),
+        items: [tx("Hidden text"), tx("Prompt injection"), tx("Sender authenticity"), tx("Links & QR codes"), tx("Scam patterns"), tx("Claims → fact-check")], kind: "shield", w: 176 },
+      { id: "verdict", col: 3, row: 1, title: tx("Risk verdict"),
         items: [["SAFE", "#16a34a"], ["SUSPICIOUS", "#ea580c"], ["DANGEROUS", "#e11d2e"]], kind: "shield" },
-      { id: "plan", col: 4, row: 1, title: "PLANNER", sub: "uses verdict only", kind: "gate" },
-      { id: "policy", col: 5, row: 1, title: "POLICY ENGINE", sub: "every step checked", kind: "gate" },
-      { id: "ok", col: 6, row: 0, title: "DONE BY AGENT", sub: "routine & safe", kind: "ok", w: 156 },
-      { id: "wait", col: 6, row: 1, title: "NEEDS YOU", sub: "waits for you", kind: "wait", w: 156 },
-      { id: "block", col: 6, row: 2, title: "BLOCKED", sub: "never carried out", kind: "block", w: 156 },
-      { id: "audit", col: 7, row: 1, title: "AUDIT LOG", sub: "tamper-evident", kind: "io" },
+      { id: "plan", col: 4, row: 1, title: "Planner", sub: "uses verdict only", kind: "gate" },
+      { id: "policy", col: 5, row: 1, title: tx("Policy engine"), sub: "every step checked", kind: "gate" },
+      { id: "ok", col: 6, row: 0, title: tx("Done by agent"), sub: "routine & safe", kind: "ok", w: 156 },
+      { id: "wait", col: 6, row: 1, title: tx("Needs you"), sub: "waits for you", kind: "wait", w: 156 },
+      { id: "block", col: 6, row: 2, title: "Blocked", sub: "never carried out", kind: "block", w: 156 },
+      { id: "audit", col: 7, row: 1, title: tx("Audit log"), sub: "tamper-evident", kind: "io" },
     ],
     edges: [
       ["in", "parse"],
@@ -120,63 +123,62 @@ const FLOWS = {
       ["block", "audit"],
     ],
     steps: [
-      { nodes: ["in"], edges: [], title: "A new email arrives",
-        text: "FactFlow checks your connected Gmail for new mail about every 45 seconds. You never paste anything." },
-      { nodes: ["parse"], edges: [["in>parse"]], title: "What you see vs. what an AI reads",
-        text: "Two views of the same email are built and compared, so text hidden with CSS, tiny fonts, comments or invisible characters is exposed. Attachments and QR codes are opened too." },
-      { nodes: ["scan"], edges: [["parse>scan"]], badge: "in parallel", title: "Six detectors, in parallel",
-        text: "Hidden text, prompt injection, sender authenticity (SPF, DKIM, DMARC and lookalike domains), links and QR codes, Indian scam patterns, and a fact-check of any claims inside." },
-      { nodes: ["verdict"], edges: [["scan>verdict"]], title: "One risk verdict",
-        text: "The scores combine into SAFE, SUSPICIOUS or DANGEROUS. Hidden text that tries to instruct an AI is always DANGEROUS." },
-      { nodes: ["plan"], edges: [["verdict>plan"]], title: "The planner never reads the email",
-        text: "Steps come from the verdict's structured fields only, so nothing written in an email can add or change one. A reply, if one is needed, is drafted from the visible text alone by a model with no tools and nothing else to read." },
-      { nodes: ["policy"], edges: [["plan>policy"]], title: "Every step meets the policy engine",
-        text: "Fixed rules decide each step, in strict or balanced mode. Any error fails closed: the step is blocked, never allowed." },
-      { nodes: ["ok", "wait", "block"], edges: [["policy>ok", "policy>wait", "policy>block"]], badge: "one of three", title: "Act, ask you, or block",
-        text: "Routine replies to people you write to, and files you marked OK to send, go out on their own, with a couple of minutes to undo. Money, first-time senders, invitations and anything unusual wait for you. Dangerous mail is quarantined, and instructions hidden in an email are never carried out." },
-      { nodes: ["audit"], edges: [["ok>audit", "wait>audit", "block>audit"]], title: "Everything is on the record",
-        text: "Each decision is written to a tamper-evident audit log, so you can see exactly what your agent did and why." },
+      { nodes: ["in"], edges: [], title: tx("A new email arrives"),
+        text: tx("FactFlow checks your connected Gmail for new mail about every 45 seconds. You never paste anything.") },
+      { nodes: ["parse"], edges: [["in>parse"]], title: tx("What you see vs. what an AI reads"),
+        text: tx("Two views of the same email are built and compared, so text hidden with CSS, tiny fonts, comments or invisible characters is exposed. Attachments and QR codes are opened too.") },
+      { nodes: ["scan"], edges: [["parse>scan"]], badge: "in parallel", title: tx("Six detectors, in parallel"),
+        text: tx("Hidden text, prompt injection, sender authenticity (SPF, DKIM, DMARC and lookalike domains), links and QR codes, Indian scam patterns, and a fact-check of any claims inside.") },
+      { nodes: ["verdict"], edges: [["scan>verdict"]], title: tx("One risk verdict"),
+        text: tx("The scores combine into SAFE, SUSPICIOUS or DANGEROUS. Hidden text that tries to instruct an AI is always DANGEROUS.") },
+      { nodes: ["plan"], edges: [["verdict>plan"]], title: tx("The planner never reads the email"),
+        text: tx("Steps come from the verdict's structured fields only, so nothing written in an email can add or change one. A reply, if one is needed, is drafted from the visible text alone by a model with no tools and nothing else to read.") },
+      { nodes: ["policy"], edges: [["plan>policy"]], title: tx("Every step meets the policy engine"),
+        text: tx("Fixed rules decide each step, in strict or balanced mode. Any error fails closed: the step is blocked, never allowed.") },
+      { nodes: ["ok", "wait", "block"], edges: [["policy>ok", "policy>wait", "policy>block"]], badge: "one of three", title: tx("Act, ask you, or block"),
+        text: tx("Routine replies to people you write to, and files you marked OK to send, go out on their own, with a couple of minutes to undo. Money, first-time senders, invitations and anything unusual wait for you. Dangerous mail is quarantined, and instructions hidden in an email are never carried out.") },
+      { nodes: ["audit"], edges: [["ok>audit", "wait>audit", "block>audit"]], title: tx("Everything is on the record"),
+        text: tx("Each decision is written to a tamper-evident audit log, so you can see exactly what your agent did and why.") },
     ],
   },
 
   everywhere: {
-    tab: "Everywhere you are",
-    heading: "One agent, wherever the message reaches you",
+    tab: tx("Everywhere you are"),
+    heading: tx("One agent, wherever the message reaches you"),
     gap: 90,
     rowH: 92,
     legend: [
-      ["io", "Where you are"],
-      ["agent", "Your FactFlow agent"],
+      ["io", tx("Where you are")],
+      ["agent", tx("Your FactFlow agent")],
     ],
     nodes: [
-      { id: "web", col: 0, row: 0, title: "WEBSITE", sub: "paste text, link, image", kind: "io", w: 196 },
-      { id: "ext", col: 0, row: 1, title: "BROWSER EXTENSION", sub: "right-click any text", kind: "io", w: 196 },
-      { id: "wa", col: 0, row: 2, title: "WHATSAPP", sub: "forward to FactFlow", kind: "io", w: 196 },
-      { id: "gm", col: 0, row: 3, title: "GMAIL", sub: "every new email", kind: "io", w: 196 },
-      { id: "agent", col: 1, row: 1.5, title: "FACTFLOW AGENT",
-        items: ["Truth: is it true?", "Shield: is it safe?", "You approve risky steps"], kind: "agent", w: 214 },
-      { id: "r-web", col: 2, row: 0, title: "VERDICT PAGE", sub: "sources & correction", kind: "io", w: 196 },
-      { id: "r-ext", col: 2, row: 1, title: "ON THE SAME PAGE", sub: "verdict where you are", kind: "io", w: 196 },
-      { id: "r-wa", col: 2, row: 2, title: "WHATSAPP REPLY", sub: "answer in the chat", kind: "io", w: 196 },
-      { id: "r-gm", col: 2, row: 3, title: "INBOX + NEEDS YOU", sub: "handled, or asks you", kind: "io", w: 196 },
+      { id: "web", col: 0, row: 0, title: "Website", sub: "paste text, link, image", kind: "io", w: 196 },
+      { id: "ext", col: 0, row: 1, title: tx("Browser extension"), sub: "right-click any text", kind: "io", w: 196 },
+      { id: "wa", col: 0, row: 2, title: "Whatsapp", sub: "forward to FactFlow", kind: "io", w: 196 },
+      { id: "gm", col: 0, row: 3, title: "Gmail", sub: "every new email", kind: "io", w: 196 },
+      { id: "agent", col: 1, row: 1.5, title: tx("FactFlow agent"),
+        items: [tx("Truth: is it true?"), tx("Shield: is it safe?"), tx("You approve risky steps")], kind: "agent", w: 214 },
+      { id: "r-web", col: 2, row: 0, title: tx("Verdict page"), sub: "sources & correction", kind: "io", w: 196 },
+      { id: "r-ext", col: 2, row: 1, title: tx("On the same page"), sub: "verdict where you are", kind: "io", w: 196 },
+      { id: "r-wa", col: 2, row: 2, title: tx("WhatsApp reply"), sub: "answer in the chat", kind: "io", w: 196 },
+      { id: "r-gm", col: 2, row: 3, title: tx("Inbox + needs you"), sub: "handled, or asks you", kind: "io", w: 196 },
     ],
     edges: [
       ["web", "agent"], ["ext", "agent"], ["wa", "agent"], ["gm", "agent"],
       ["agent", "r-web"], ["agent", "r-ext"], ["agent", "r-wa"], ["agent", "r-gm"],
     ],
     steps: [
-      { nodes: ["web", "agent", "r-web"], edges: [["web>agent"], ["agent>r-web"]], title: "On the website",
-        text: "Paste a message, a link or a screenshot and watch the agents work live, step by step." },
-      { nodes: ["ext", "agent", "r-ext"], edges: [["ext>agent"], ["agent>r-ext"]], title: "With the browser extension",
-        text: "Select text on any page, including WhatsApp Web, right-click Verify with FactFlow, and get the verdict without leaving the page." },
-      { nodes: ["wa", "agent", "r-wa"], edges: [["wa>agent"], ["agent>r-wa"]], title: "On your phone",
-        text: "Forward a WhatsApp message to the FactFlow number and the verdict comes back as a reply in the same chat." },
-      { nodes: ["gm", "agent", "r-gm"], edges: [["gm>agent"], ["agent>r-gm"]], title: "In your inbox",
-        text: "Connect Gmail and every new email is checked automatically. Routine work is handled; anything risky waits for you in Needs you." },
+      { nodes: ["web", "agent", "r-web"], edges: [["web>agent"], ["agent>r-web"]], title: tx("On the website"),
+        text: tx("Paste a message, a link or a screenshot and watch the agents work live, step by step.") },
+      { nodes: ["ext", "agent", "r-ext"], edges: [["ext>agent"], ["agent>r-ext"]], title: tx("With the browser extension"),
+        text: tx("Select text on any page, including WhatsApp Web, right-click Verify with FactFlow, and get the verdict without leaving the page.") },
+      { nodes: ["wa", "agent", "r-wa"], edges: [["wa>agent"], ["agent>r-wa"]], title: tx("On your phone"),
+        text: tx("Forward a WhatsApp message to the FactFlow number and the verdict comes back as a reply in the same chat.") },
+      { nodes: ["gm", "agent", "r-gm"], edges: [["gm>agent"], ["agent>r-gm"]], title: tx("In your inbox"),
+        text: tx("Connect Gmail and every new email is checked automatically. Routine work is handled; anything risky waits for you in Needs you.") },
     ],
   },
-};
-
+}));
 const NODE_W = 136;
 const PAD_X = 20;
 const PAD_Y = 30;
@@ -327,21 +329,21 @@ function Box({ n, on, dim, onSelect }) {
         height={n.h}
         rx={12}
         fill={fill}
-        stroke={on ? accent : n.kind === "io" || n.kind === "src" ? "#3A3A50" : `${accent}80`}
+        stroke={on ? accent : n.kind === "io" || n.kind === "src" ? "#d4d4d8" : `${accent}80`}
         strokeWidth={on ? 2 : 1.2}
         strokeDasharray={n.conditional ? "5 4" : undefined}
         style={{ transition: "stroke 0.35s" }}
       />
-      <text x={n.cx} y={top} fill="#18181b" fontSize="14" fontWeight="600" fontFamily="Space Grotesk, sans-serif" textAnchor="middle" letterSpacing="0.4">
+      <text x={n.cx} y={top} fill="#18181b" fontSize="14" fontWeight="600" fontFamily="Geist, system-ui, sans-serif" textAnchor="middle" letterSpacing="0">
         {n.title}
       </text>
       {n.sub && (
-        <text x={n.cx} y={top + 18} fill={tint} fontSize="11.5" fontFamily="JetBrains Mono, monospace" textAnchor="middle">
+        <text x={n.cx} y={top + 18} fill={tint} fontSize="11.5" fontFamily="Geist Mono, ui-monospace, monospace" textAnchor="middle">
           {n.sub}
         </text>
       )}
       {n.note && (
-        <text x={n.cx} y={top + 35} fill={accent} fontSize="11" fontStyle="italic" fontFamily="Inter, sans-serif" textAnchor="middle">
+        <text x={n.cx} y={top + 35} fill={accent} fontSize="11" fontStyle="italic" fontFamily="Geist, system-ui, sans-serif" textAnchor="middle">
           {n.note}
         </text>
       )}
@@ -352,7 +354,7 @@ function Box({ n, on, dim, onSelect }) {
           return (
             <g key={label}>
               <circle cx={x + 16} cy={iy - 4} r="2.6" fill={color} />
-              <text x={x + 26} y={iy} fill={Array.isArray(item) ? color : "#C8C8D6"} fontSize="11.5" fontFamily="JetBrains Mono, monospace">
+              <text x={x + 26} y={iy} fill={Array.isArray(item) ? color : "#52525b"} fontSize="11.5" fontFamily="Geist Mono, ui-monospace, monospace">
                 {label}
               </text>
             </g>
@@ -480,7 +482,7 @@ function StepList({ flow, step, onSelect }) {
                   </span>
                 )}
               </div>
-              <div className="mono mt-1 text-[10.5px] tracking-[1px] text-muted">{kinds.map((n) => n.title).join(" · ")}</div>
+              <div className="mono mt-1 text-[10.5px] text-muted">{kinds.map((n) => n.title).join(" · ")}</div>
               {active && <p className="m-0 mt-2 text-[14px] leading-relaxed text-secondary">{s.text}</p>}
             </button>
           </li>
@@ -512,7 +514,7 @@ export default function ArchitectureDiagram() {
   const root = useRef(null);
   const inView = useInView(root, { amount: 0.3 });
 
-  const flow = FLOWS[flowKey];
+  const flow = FLOWS()[flowKey];
   const layout = useMemo(() => computeLayout(flow), [flow]);
   const total = flow.steps.length;
   const running = playing && inView;
@@ -550,15 +552,15 @@ export default function ArchitectureDiagram() {
 
   return (
     <div ref={root}>
-      <div role="tablist" aria-label="Choose a flow" className="mb-6 flex flex-wrap justify-center gap-2">
-        {Object.entries(FLOWS).map(([key, f]) => (
+      <div role="tablist" aria-label={tx("Choose a flow")} className="mb-6 flex flex-wrap justify-center gap-2">
+        {Object.entries(FLOWS()).map(([key, f]) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={key === flowKey}
             onClick={() => chooseFlow(key)}
-            className={`mono rounded-full border px-4 py-2 text-[11.5px] tracking-[1px] transition-colors ${
+            className={`mono rounded-full border px-4 py-2 text-[11.5px] transition-colors ${
               key === flowKey ? "text-primary" : "border-subtle text-secondary hover:text-primary"
             }`}
             style={key === flowKey ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.1)" } : undefined}
@@ -577,7 +579,7 @@ export default function ArchitectureDiagram() {
           <Legend items={flow.legend} />
         </div>
         <div className="mx-auto mt-6 flex max-w-3xl items-start gap-4 rounded-md border bg-card p-4" style={{ borderColor: `${accent}55` }} aria-live="polite">
-          <div className="mono shrink-0 pt-0.5 text-[11px] tracking-[1.5px]" style={{ color: accent }}>
+          <div className="mono shrink-0 pt-0.5 text-[11px]" style={{ color: accent }}>
             STEP {step + 1}/{total}
           </div>
           <div>
@@ -600,13 +602,13 @@ export default function ArchitectureDiagram() {
       </div>
 
       <div className="mt-5 flex items-center justify-center gap-3">
-        <button type="button" onClick={() => move(-1)} className="btn-ghost !p-2" aria-label="Previous step">
+        <button type="button" onClick={() => move(-1)} className="btn-ghost !p-2" aria-label={tx("Previous step")}>
           <ChevronLeft size={16} />
         </button>
         <button
           type="button"
           onClick={() => setPlaying((p) => !p)}
-          className="btn-ghost mono !px-4 !py-2 text-[11px] tracking-[1px]"
+          className="btn-ghost mono !px-4 !py-2 text-[11px]"
           aria-label={playing ? "Pause" : "Play"}
         >
           <span className="flex items-center gap-2">
@@ -614,7 +616,7 @@ export default function ArchitectureDiagram() {
             {playing ? "PAUSE" : "PLAY"}
           </span>
         </button>
-        <button type="button" onClick={() => move(1)} className="btn-ghost !p-2" aria-label="Next step">
+        <button type="button" onClick={() => move(1)} className="btn-ghost !p-2" aria-label={tx("Next step")}>
           <ChevronRight size={16} />
         </button>
         <div className="ml-2 hidden gap-1.5 sm:flex" aria-hidden="true">

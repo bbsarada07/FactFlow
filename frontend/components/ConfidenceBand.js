@@ -23,7 +23,7 @@ export default function ConfidenceBand({ band = "low", color, archive = false })
           />
         ))}
       </div>
-      <span className="mono text-[10.5px] tracking-[2px] text-secondary">
+      <span className="mono text-[10.5px] text-secondary">
         {archive ? "ARCHIVED RECORD" : `${band.toUpperCase()} CONFIDENCE`}
       </span>
     </div>

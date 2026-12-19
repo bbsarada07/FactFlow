@@ -21,7 +21,7 @@ function CheckPreview() {
   return (
     <div aria-hidden="true" className="rounded-lg border border-subtle bg-surface p-3.5 text-left">
       <p className="text-[13px] leading-snug text-secondary">&ldquo;UNESCO declared Jana Gana Mana the best national anthem.&rdquo;</p>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <motion.span
           initial={{ scale: 0.6, opacity: 0 }}
           whileInView={{ scale: 1, opacity: 1 }}
@@ -45,7 +45,7 @@ function CheckPreview() {
 function ShieldPreview() {
   const t = useT();
   return (
-    <div aria-hidden="true" className="grid grid-cols-2 gap-2 text-left">
+    <div aria-hidden="true" className="grid grid-cols-1 gap-2 text-left min-[400px]:grid-cols-2">
       <div className="rounded-lg border border-subtle bg-surface p-3">
         <p className="text-[11.5px] font-medium text-muted">{t("feat.shield.see")}</p>
         <p className="mt-1.5 text-[12.5px] leading-snug text-primary">Invoice for October. Total ₹48,000.</p>
@@ -77,15 +77,15 @@ function AgentPreview() {
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   return (
     <div aria-hidden="true" className="space-y-2 text-left">
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-subtle bg-surface p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-surface p-3">
         <div className="min-w-0">
           <p className="truncate text-[12.5px] font-medium text-primary">{t("feat.agent.reply")}</p>
           <p className="text-[11.5px] tabular-nums text-muted">{t("feat.agent.sending", { time: mm })}</p>
         </div>
         <span className="shrink-0 rounded-full border border-subtle bg-card px-2.5 py-1 text-[11.5px] font-medium text-primary">{t("feat.agent.undo")}</span>
       </div>
-      <div className="flex items-center justify-between gap-2 rounded-lg border border-red/30 bg-red/5 p-3">
-        <p className="truncate text-[12.5px] font-medium text-primary">{t("feat.agent.money")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red/30 bg-red/5 p-3">
+        <p className="min-w-0 text-[12.5px] font-medium text-primary">{t("feat.agent.money")}</p>
         <span className="shrink-0 text-[11.5px] font-semibold text-red">{t("feat.agent.waits")}</span>
       </div>
     </div>
@@ -103,21 +103,21 @@ export default function Features() {
   return (
     <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:pt-10">
       <motion.div {...rise(0)} className="mx-auto max-w-2xl text-center">
-        <h2 id="features-title" className="text-[30px] font-semibold leading-tight tracking-[-0.035em] text-primary sm:text-[38px]">
+        <h2 id="features-title" className="text-[30px] font-semibold leading-tight text-primary sm:text-[38px]">
           {t("feat.title")}
         </h2>
         <p className="mt-3 text-[16px] leading-relaxed text-secondary">{t("feat.sub")}</p>
       </motion.div>
 
-      <ul className="mt-12 grid gap-4 md:grid-cols-3">
+      <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
         {CARDS.map(({ key, icon: Icon, Preview, href }, i) => (
-          <motion.li key={key} {...rise(i + 1)} className="group flex flex-col rounded-xl border border-subtle bg-card p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] transition-shadow hover:shadow-[0_16px_40px_-20px_rgba(9,9,11,0.25)]">
+          <motion.li key={key} {...rise(i + 1)} className="group flex min-w-0 flex-col rounded-xl border border-subtle bg-card p-5 shadow-[0_1px_2px_rgba(9,9,11,0.04)] transition-shadow hover:shadow-[0_16px_40px_-20px_rgba(9,9,11,0.25)]">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-subtle bg-surface text-primary">
               <Icon size={18} aria-hidden="true" />
             </span>
-            <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.02em] text-primary">{t(`feat.${key}.title`)}</h3>
+            <h3 className="mt-4 text-[18px] font-semibold text-primary">{t(`feat.${key}.title`)}</h3>
             <p className="mt-1.5 text-[14.5px] leading-relaxed text-secondary">{t(`feat.${key}.body`)}</p>
-            <div className="mt-5 flex-1">
+            <div className="mt-5 min-w-0 flex-1">
               <Preview />
             </div>
             <Link href={href} className="mt-5 inline-flex items-center gap-1.5 self-start text-[14px] font-semibold text-primary">

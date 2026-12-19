@@ -31,9 +31,27 @@ const walk = (dir) => {
   }
 };
 for (const d of ["pages", "components", "lib"]) walk(join(root, d));
+
+// tx("English text"): every such text needs Hindi and Telugu in lib/phrases.js, with the same {placeholders}.
+const phraseSrc = readFileSync(join(root, "lib", "phrases.js"), "utf8").replace("export const PHRASES =", "return");
+const PHRASES = new Function(phraseSrc)();
+const txUsed = new Set();
+const walkTx = (dir) => {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walkTx(p);
+    else if (p.endsWith(".js")) for (const m of readFileSync(p, "utf8").matchAll(/\btx\(\s*("(?:[^"\\]|\\.)*")/g)) txUsed.add(JSON.parse(m[1]));
+  }
+};
+for (const d of ["pages", "components"]) walkTx(join(root, d));
+for (const text of txUsed) {
+  const e = PHRASES[text];
+  if (!e) problems.push(`tx() text has no translation: ${JSON.stringify(text)}`);
+  else for (const l of ["hi", "te"]) if (!e[l] || vars(e[l]) !== vars(text)) problems.push(`tx() text missing or wrong ${l}: ${JSON.stringify(text)}`);
+}
 for (const k of used) if (!STRINGS[k]) problems.push(`used but not defined: ${k}`);
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`${Object.keys(STRINGS).length} strings, each in ${LANGS.join("/")}; ${used.size} keys used in the code, all defined.`);
+console.log(`${Object.keys(STRINGS).length} strings, each in ${LANGS.join("/")}; ${used.size} keys used in the code, all defined; ${txUsed.size} tx() texts, all translated.`);

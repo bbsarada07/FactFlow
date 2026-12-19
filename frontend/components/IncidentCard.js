@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import HarmBadge, { VerdictBadge } from "@/components/HarmBadge";
 import { EASE, HARM_COLORS, formatDate, verdictStyle } from "@/lib/theme";
+import { tx } from "@/lib/i18n";
 
 function Pill({ children }) {
   return <span className="pill glass !shadow-none text-secondary">{children}</span>;
@@ -33,13 +34,11 @@ export default function IncidentCard({ incident, index }) {
             </div>
           </div>
           {incident.deaths > 0 ? (
-            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#e11d2e", boxShadow: "0 0 24px rgba(225,29,46,0.35)" }}>
+            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#e11d2e", boxShadow: "0 8px 20px -10px rgba(225,29,46,0.5)" }}>
               💀 {incident.deaths} Deaths
             </span>
           ) : (
-            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#ea580c" }}>
-              ⚠️ High Impact
-            </span>
+            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#ea580c" }}>{tx("⚠️ High Impact")}</span>
           )}
         </div>
 
@@ -53,21 +52,21 @@ export default function IncidentCard({ incident, index }) {
         <p className="mt-5 text-[15px] leading-relaxed text-secondary">{incident.summary}</p>
 
         <div className="mt-6">
-          <div className="mono mb-2 text-[11px] tracking-[2px] text-secondary">THE FORWARD THAT CAUSED IT</div>
+          <div className="mono mb-2 text-[11px] text-secondary">{tx("The forward that caused it")}</div>
           <div
             className="max-w-[560px] text-[14px] leading-relaxed text-primary"
-            style={{ background: "#1A2C1A", borderRadius: "0 12px 12px 12px", borderLeft: "3px solid #25D366", padding: 16 }}
+            style={{ background: "#f0fdf4", borderRadius: "0 12px 12px 12px", borderLeft: "3px solid #25D366", padding: 16 }}
           >
             “{incident.forward_text}”
           </div>
           {incident.forward_is_reconstruction && (
-            <div className="mt-1.5 text-[11.5px] italic text-muted">Representative reconstruction of the rumour as it was reported.</div>
+            <div className="mt-1.5 text-[11.5px] italic text-muted">{tx("Representative reconstruction of the rumour as it was reported.")}</div>
           )}
         </div>
 
         <div className="mt-6 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <div className="mono mb-2 text-[11px] tracking-[2px] text-secondary">WHAT WAS ACTUALLY TRUE</div>
+            <div className="mono mb-2 text-[11px] text-secondary">{tx("What was actually true")}</div>
             <p className="m-0 text-[14.5px] leading-relaxed text-primary">{incident.what_was_true}</p>
             <a
               href={incident.reference_url}
@@ -75,11 +74,12 @@ export default function IncidentCard({ incident, index }) {
               rel="noopener noreferrer"
               className="mono mt-2 inline-flex items-center gap-1 text-[11.5px] text-muted hover:text-primary"
             >
-              Read the record <ExternalLink size={11} />
+{tx("Read the record")}
+<ExternalLink size={11} />
             </a>
           </div>
           <div className="rounded-md border border-subtle bg-surface p-4 md:min-w-[260px]">
-            <div className="mono mb-2 text-[10.5px] tracking-[2px] text-secondary">FACTFLOW VERDICT</div>
+            <div className="mono mb-2 text-[10.5px] text-secondary">{tx("FactFlow verdict")}</div>
             <VerdictBadge verdict={run?.verdict || incident.verdict} size="lg" />
             <div className="mono mt-3 text-[12px] leading-relaxed text-secondary">
               {run ? (
@@ -93,7 +93,7 @@ export default function IncidentCard({ incident, index }) {
                   )}
                 </>
               ) : (
-                "Not yet run live — run it to measure response time."
+                tx("Not yet run live — run it to measure response time.")
               )}
             </div>
           </div>
@@ -102,10 +102,11 @@ export default function IncidentCard({ incident, index }) {
 
       <Link
         href={href}
-        className="flex w-full items-center justify-center gap-2 py-4 font-display text-[15px] font-semibold tracking-[1px] text-white transition-all hover:brightness-110"
+        className="flex w-full items-center justify-center gap-2 py-4 font-display text-[15px] font-semibold text-white transition-all hover:brightness-110"
         style={{ background: "#e11d2e" }}
       >
-        RUN THIS CLAIM NOW <ArrowRight size={17} />
+{tx("Run this claim now")}
+<ArrowRight size={17} />
       </Link>
     </motion.article>
   );
