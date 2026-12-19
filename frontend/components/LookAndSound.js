@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { startDemoGuide } from "@/components/DemoGuide";
 import { replayOnboarding } from "@/components/Onboarding";
 import { buzz, setSoundEnabled, soundEnabled, speak } from "@/lib/alerts";
 import { LanguageSwitch, useLang } from "@/lib/i18n";
@@ -32,9 +33,12 @@ export default function LookAndSound() {
           <span className="block text-[12.5px] text-muted">{t("alert.soundHelp")}</span>
         </span>
       </label>
-      <div>
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={replayOnboarding} className="btn-ghost !px-4 !py-2 !text-[13px]">
           {t("onb.replay")}
+        </button>
+        <button type="button" onClick={startDemoGuide} className="btn-ghost !px-4 !py-2 !text-[13px]">
+          {t("guide.start")}
         </button>
       </div>
     </div>

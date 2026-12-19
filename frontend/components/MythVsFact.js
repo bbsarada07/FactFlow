@@ -10,9 +10,9 @@ function labelsFor(verdict) {
   return { left: "MYTH", right: "✓ FACT", leftIcon: "❌ " };
 }
 
-const MYTH = { background: "rgba(255,45,45,0.05)", border: "1px solid rgba(255,45,45,0.2)", color: "#FF2D2D" };
-const NEUTRAL = { background: "rgba(136,136,160,0.06)", border: "1px solid rgba(136,136,160,0.25)", color: "#A8A8BC" };
-const FACT = { background: "rgba(0,230,118,0.05)", border: "1px solid rgba(0,230,118,0.2)", color: "#00E676" };
+const MYTH = { background: "rgba(225,29,46,0.05)", border: "1px solid rgba(225,29,46,0.2)", color: "#e11d2e" };
+const NEUTRAL = { background: "rgba(113,113,122,0.06)", border: "1px solid rgba(113,113,122,0.25)", color: "#A8A8BC" };
+const FACT = { background: "rgba(22,163,74,0.05)", border: "1px solid rgba(22,163,74,0.2)", color: "#16a34a" };
 
 /** Fixed 800×450 layout rendered off-screen and captured with html2canvas. */
 function ExportCard({ result, innerRef }) {
@@ -29,8 +29,8 @@ function ExportCard({ result, innerRef }) {
         width: 800,
         height: 450,
         padding: 36,
-        background: "radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255,45,45,0.14), transparent 60%), #040407",
-        color: "#F0F0F5",
+        background: "radial-gradient(ellipse 80% 60% at 50% -20%, rgba(225,29,46,0.14), transparent 60%), #ffffff",
+        color: "#18181b",
         fontFamily: "Inter, sans-serif",
         display: "flex",
         flexDirection: "column",
@@ -38,7 +38,7 @@ function ExportCard({ result, innerRef }) {
       }}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, letterSpacing: 3, color: "#8888A0" }}>
+        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, letterSpacing: 3, color: "#71717a" }}>
           FACT CHECK · {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
         </div>
         <div
@@ -63,21 +63,21 @@ function ExportCard({ result, innerRef }) {
         ].map((b) => (
           <div
             key={b.title}
-            style={{ ...b.s, color: "#F0F0F5", flex: 1, borderRadius: 16, padding: 24, display: "flex", flexDirection: "column" }}
+            style={{ ...b.s, color: "#18181b", flex: 1, borderRadius: 16, padding: 24, display: "flex", flexDirection: "column" }}
           >
             <div style={{ fontFamily: "Space Grotesk, sans-serif", fontWeight: 700, fontSize: 18, color: b.s.color, marginBottom: 14 }}>
               {b.title}
             </div>
             <div style={{ fontSize: 19, lineHeight: 1.45, flex: 1 }}>{b.body}</div>
-            {b.foot && <div style={{ fontSize: 13, color: "#8888A0", marginTop: 12 }}>Source: {b.foot}</div>}
+            {b.foot && <div style={{ fontSize: 13, color: "#71717a", marginTop: 12 }}>Source: {b.foot}</div>}
           </div>
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ fontFamily: "Space Grotesk, sans-serif", fontWeight: 700, fontSize: 20 }}>
-          <span style={{ color: "#FF2D2D" }}>N</span>emesisAI
+          <span style={{ color: "#e11d2e" }}>N</span>emesisAI
         </div>
-        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, color: "#8888A0" }}>
+        <div style={{ fontFamily: "JetBrains Mono, monospace", fontSize: 12, color: "#71717a" }}>
           Think before you forward.
         </div>
       </div>
@@ -100,7 +100,7 @@ export default function MythVsFact({ result }) {
         width: 800,
         height: 450,
         scale: 1,
-        backgroundColor: "#040407",
+        backgroundColor: "#ffffff",
         logging: false,
         windowWidth: 800,
       });

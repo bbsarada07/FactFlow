@@ -54,7 +54,7 @@ export default function RegistryPage() {
 
       <div className="mx-auto max-w-3xl px-4 pb-24">
         {error && (
-          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(255,45,45,0.06)", border: "1px solid rgba(255,45,45,0.3)" }}>
+          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(225,29,46,0.06)", border: "1px solid rgba(225,29,46,0.3)" }}>
             {error}
           </div>
         )}

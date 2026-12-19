@@ -42,7 +42,7 @@ export default function AccuracyPage() {
 
       <div className="mx-auto max-w-4xl px-4 pb-24">
         {error && (
-          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(255,45,45,0.06)", border: "1px solid rgba(255,45,45,0.3)" }}>
+          <div className="rounded-md p-4 text-[14px]" style={{ background: "rgba(225,29,46,0.06)", border: "1px solid rgba(225,29,46,0.3)" }}>
             {error}
           </div>
         )}
@@ -96,7 +96,7 @@ function RunReport({ run }) {
                     <td className="mono px-3 py-2 text-muted">{r.id}</td>
                     <td className="px-3 py-2 text-secondary">{r.claim}</td>
                     <td className="mono px-3 py-2">{r.expected}</td>
-                    <td className="mono px-3 py-2" style={{ color: ok ? "#00E676" : "#FF2D2D" }}>
+                    <td className="mono px-3 py-2" style={{ color: ok ? "#16a34a" : "#e11d2e" }}>
                       {r.got}
                     </td>
                   </tr>

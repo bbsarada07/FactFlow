@@ -140,7 +140,7 @@ export default function ShareCorrection({ correction, localReply, localLanguage,
           </svg>
           WhatsApp
         </ShareButton>
-        <ShareButton href={links.x} onOpen={openShare} label="Share on X" color="#F0F0F5">
+        <ShareButton href={links.x} onOpen={openShare} label="Share on X" color="#18181b">
           <Twitter size={13} /> X
         </ShareButton>
         {correction?.registry_url && (
@@ -156,7 +156,7 @@ export default function ShareCorrection({ correction, localReply, localLanguage,
         <ShareButton onClick={instagram} label="Copy for Instagram" color="#E1306C">
           <Instagram size={13} /> Instagram
         </ShareButton>
-        <ShareButton onClick={copy} label="Copy correction" color={copied ? "#25D366" : "#F0F0F5"}>
+        <ShareButton onClick={copy} label="Copy correction" color={copied ? "#25D366" : "#18181b"}>
           {copied ? <Check size={13} /> : <Copy size={13} />}
           {copied ? "Copied ✓" : "Copy"}
         </ShareButton>

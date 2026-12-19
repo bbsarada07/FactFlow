@@ -719,11 +719,12 @@ class RuntimeSetting(Base):
 
 
 class User(Base):
-    """A person signed in with Google. Everything they check or connect is owned by this id."""
+    """A signed-in person. Everything they check or connect is owned by this id."""
 
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    # Google account ID, or "firebase:<uid>" (password) / "email:<hash>" (emailed code) until they use Google.
     google_sub: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
     name: Mapped[str | None] = mapped_column(String(200))
@@ -735,6 +736,18 @@ class User(Base):
     def to_dict(self) -> dict:
         return {"id": self.id, "email": self.email, "name": self.name, "picture_url": self.picture_url,
                 "role": self.role, "created_at": iso(self.created_at)}
+
+
+class LoginCode(Base):
+    """The current one-time sign-in code for an email address. Only an HMAC of the code is stored."""
+
+    __tablename__ = "login_codes"
+
+    email: Mapped[str] = mapped_column(String(320), primary_key=True)
+    code_hash: Mapped[str] = mapped_column(String(64))
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class UserSession(Base):

@@ -22,7 +22,8 @@ from standins import OP
 
 
 def test_no_real_send_path_in_codebase():
-    """No SMTP, sendmail or third-party mail API anywhere; the only send is the Gmail API in shield/providers/gmail.py."""
+    """No SMTP, sendmail or third-party mail API; the only send is the Gmail API in shield/providers/gmail.py.
+    One exception: services/email_code.py mails sign-in codes (see the next test for who may use it)."""
     backend_path = BASE_DIR
     forbidden_tokens = [
         "smtplib.SMTP",
@@ -43,7 +44,22 @@ def test_no_real_send_path_in_codebase():
         for token in forbidden_tokens:
             if token == "messages.send" and rel_str == "shield/providers/gmail.py":
                 continue  # the one real send: the user's own Gmail, reached only via services/mail_sender.py
+            if token == "smtplib.SMTP" and rel_str == "services/email_code.py":
+                continue
             assert token not in content, f"Forbidden real send token '{token}' found in {rel_str}"
+
+
+def test_only_the_sign_in_route_can_mail_a_code():
+    """The SMTP mailbox is out of reach of the agent, the models and Shield, and sends one fixed message."""
+    users = []
+    for folder in ("agents", "api", "models", "services", "shield", "tasks", "scripts"):
+        for path in (BASE_DIR / folder).rglob("*.py"):
+            rel = path.relative_to(BASE_DIR).as_posix()
+            if rel != "services/email_code.py" and "email_code" in path.read_text(encoding="utf-8", errors="ignore"):
+                users.append(rel)
+    assert users == ["api/auth.py"]
+    code = (BASE_DIR / "services" / "email_code.py").read_text(encoding="utf-8")
+    assert code.count("send_message(") == 1 and code.count("set_content(") == 1
 
 
 def test_sandbox_vulnerable_blocked_when_env_flag_off(mail_env, monkeypatch):

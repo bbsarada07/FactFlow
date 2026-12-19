@@ -301,16 +301,16 @@ export default function ShieldBenchmarkPage() {
                     <YAxis stroke="#6a6a80" fontSize={11} tickLine={false} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#111118",
-                        borderColor: "#2A2A3A",
+                        backgroundColor: "#ffffff",
+                        borderColor: "#d4d4d8",
                         borderRadius: "8px",
                         fontSize: "12px",
                         fontFamily: "var(--font-mono)",
                       }}
                     />
                     <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
-                    <Bar dataKey="detected" fill="#00E676" name="Detected" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="missed" fill="#FF2D2D" name="Missed" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="detected" fill="#16a34a" name="Detected" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="missed" fill="#e11d2e" name="Missed" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

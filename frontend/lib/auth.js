@@ -9,6 +9,8 @@
 // only goes to Google once the backend can answer the callback.
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { FIREBASE_ENABLED } from "@/lib/config";
+
 const AuthContext = createContext({ status: "loading", user: null, refresh: () => {} });
 const WAKE_TIMEOUT_MS = 120_000;
 
@@ -34,7 +36,38 @@ export function csrfHeaders(method = "GET") {
 
 /** Where "Sign in" sends the browser; `next` is where to come back to afterwards. */
 export function signInUrl(next = "/") {
-  return `/api/auth/google/login?next=${encodeURIComponent(next || "/")}`;
+  const path = encodeURIComponent(next || "/");
+  return FIREBASE_ENABLED ? `/login?next=${path}` : `/api/auth/google/login?next=${path}`;
+}
+
+/** Send a sign-in request to the backend. Throws an Error with a message for the person and a `code`. */
+export async function postAuth(path, body) {
+  let res;
+  try {
+    res = await fetch(`/api/auth/${path}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Can't reach FactFlow right now. Check your connection and try again.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = data.detail;
+    const error = new Error((typeof detail === "string" ? detail : detail?.message) || "Sign-in did not complete. Please try again.");
+    error.status = res.status;
+    error.reason = detail?.code;
+    throw error;
+  }
+  return data;
+}
+
+/** Sign this browser out of Firebase too, so the next person does not inherit the account. */
+export async function leaveFirebase() {
+  if (!FIREBASE_ENABLED) return;
+  await import("@/lib/firebase").then((f) => f.firebaseSignOut()).catch(() => {});
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,7 +99,7 @@ export async function waitForBackend(onWaiting) {
 
 /** Wake the backend if needed, then go to Google's sign-in. */
 export async function startSignIn(next = "/", onWaiting) {
-  await waitForBackend(onWaiting);
+  if (!FIREBASE_ENABLED) await waitForBackend(onWaiting);
   window.location.assign(signInUrl(next));
 }
 
@@ -98,15 +131,16 @@ export async function fetchMe() {
   const body = await res.json().catch(() => ({}));
   if (res.status === 401) {
     csrfToken = null;
-    return { user: null, googleConfigured: body.google_configured !== false };
+    return { user: null, googleConfigured: body.google_configured !== false, emailCode: body.email_code === true };
   }
   if (!res.ok) throw new Error(`Could not check your sign-in (${res.status})`);
   csrfToken = body.csrf_token || null;
-  return { user: body.user, googleConfigured: true };
+  return { user: body.user, googleConfigured: true, emailCode: false };
 }
 
 export async function signOut() {
   await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin", headers: csrfHeaders("POST") }).catch(() => {});
+  await leaveFirebase();
   csrfToken = null;
   window.location.assign("/login?signed_out=1");
 }
@@ -121,8 +155,8 @@ export function AuthProvider({ children }) {
     started.current = Date.now();
     for (;;) {
       try {
-        const { user, googleConfigured } = await fetchMe();
-        setState({ status: user ? "signed_in" : "signed_out", user, googleConfigured });
+        const { user, googleConfigured, emailCode } = await fetchMe();
+        setState({ status: user ? "signed_in" : "signed_out", user, googleConfigured, emailCode });
         return;
       } catch (err) {
         if (!(err instanceof WakingError) || Date.now() - started.current > WAKE_TIMEOUT_MS) {

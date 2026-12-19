@@ -1,0 +1,69 @@
+# FactFlow on the Oracle server, next to AUREN. AUREN's Caddy (network auren_default) serves HTTPS and forwards
+# FACTFLOW_DOMAIN to the "factflow-web" alias below. Nothing here publishes a port on the host.
+#   cd ~/factflow && sudo docker compose --env-file .env -f deploy/oracle/docker-compose.yml up -d --build
+name: factflow
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: factflow
+      POSTGRES_DB: factflow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U factflow -d factflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+
+  api:
+    build: ../../backend
+    restart: unless-stopped
+    env_file: ../../.env
+    environment:
+      ASYNC_DATABASE_URL: postgresql+asyncpg://factflow:${POSTGRES_PASSWORD}@db:5432/factflow
+      DATABASE_URL: postgresql://factflow:${POSTGRES_PASSWORD}@db:5432/factflow
+      SQLITE_FALLBACK: "false"
+      FIREBASE_PROJECT_ID: factflow-757ec
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 120s
+      retries: 5
+    networks: [internal]
+
+  web:
+    build:
+      context: ../../frontend
+      args:
+        API_URL: http://api:8000
+        NEXT_PUBLIC_SITE_URL: https://${FACTFLOW_DOMAIN:?set FACTFLOW_DOMAIN in .env}
+        # Firebase web app: public values (docs/FIREBASE_SETUP.md)
+        NEXT_PUBLIC_FIREBASE_API_KEY: "AIzaSyCYkQmAjsDvvU99l4BoaUSTXYW6Hd5gApg"
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "factflow-757ec.firebaseapp.com"
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: "factflow-757ec"
+        NEXT_PUBLIC_FIREBASE_APP_ID: "1:902953054267:web:34bc90d0727d9afb98ec1e"
+    restart: unless-stopped
+    environment:
+      API_URL: http://api:8000
+    depends_on: [api]
+    networks:
+      internal: {}
+      auren_default:
+        aliases: [factflow-web]
+
+volumes:
+  pgdata:
+
+networks:
+  internal: {}
+  auren_default:
+    external: true

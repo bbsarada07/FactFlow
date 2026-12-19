@@ -136,9 +136,9 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
       <div className="flex flex-col gap-6 p-5 sm:p-8">
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
           <Chip label="CLAIM TYPE" value={result.claim_type || "—"} color="#6EA2FF" />
-          <Chip label="URGENCY" value={result.urgency || "—"} color={LEVEL_COLORS[result.urgency] || "#8888A0"} />
-          <Chip label="HARM LEVEL" value={result.harm_level || "—"} color={LEVEL_COLORS[result.harm_level] || "#8888A0"} />
-          <Chip label="TIME" value={seconds} color="#F0F0F5" />
+          <Chip label="URGENCY" value={result.urgency || "—"} color={LEVEL_COLORS[result.urgency] || "#71717a"} />
+          <Chip label="HARM LEVEL" value={result.harm_level || "—"} color={LEVEL_COLORS[result.harm_level] || "#71717a"} />
+          <Chip label="TIME" value={seconds} color="#18181b" />
         </div>
 
         <div>
@@ -147,7 +147,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
             className="m-0 text-[15px] leading-relaxed text-secondary"
             style={{
               background: "var(--bg-surface)",
-              borderLeft: `3px solid ${unverified ? "#8888A0" : "var(--accent-red)"}`,
+              borderLeft: `3px solid ${unverified ? "#71717a" : "var(--accent-red)"}`,
               padding: "16px 20px",
               borderRadius: "0 var(--radius-md) var(--radius-md) 0",
             }}
@@ -208,12 +208,12 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
                   {i < result.reasoning_chain.length - 1 && (
                     <span
                       className="absolute left-[13px] top-7 h-[calc(100%-4px)] border-l border-dashed"
-                      style={{ borderColor: "rgba(255,45,45,0.45)" }}
+                      style={{ borderColor: "rgba(225,29,46,0.45)" }}
                     />
                   )}
                   <span
                     className="mono relative z-[1] flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] text-red"
-                    style={{ background: "rgba(255,45,45,0.08)", border: "1px solid rgba(255,45,45,0.4)" }}
+                    style={{ background: "rgba(225,29,46,0.08)", border: "1px solid rgba(225,29,46,0.4)" }}
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -239,7 +239,7 @@ export default function VerdictCard({ result, compact = false, showRegistryLink 
 
         {disagreement && (
           <p className="mono m-0 rounded-md border border-subtle bg-surface px-4 py-2.5 text-[12px] text-secondary">
-            <span style={{ color: "#00E676" }}>●</span> <span style={{ color: "#FF2D2D" }}>●</span> {disagreement}
+            <span style={{ color: "#16a34a" }}>●</span> <span style={{ color: "#e11d2e" }}>●</span> {disagreement}
           </p>
         )}
 

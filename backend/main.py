@@ -13,7 +13,7 @@ from loguru import logger
 from sqlalchemy import text
 
 from api import (
-    account, accuracy, admin, agent, approvals, audit, auth, benchmark, history, inbox, incidents, mail, policy, public_config,
+    account, accuracy, admin, agent, approvals, assistant, audit, auth, benchmark, history, inbox, incidents, mail, policy, public_config,
     items, registry, result, review, sandbox, stats, stream, verify, whatsapp,
 )
 from config import settings
@@ -90,7 +90,7 @@ app.add_middleware(
 
 app.include_router(agent.account_router)
 for module in (auth, account, admin, agent, verify, stream, result, history, incidents, stats, registry, public_config, accuracy,
-               inbox, approvals, audit, policy, mail, sandbox, benchmark, whatsapp, items, review):
+               inbox, approvals, audit, policy, mail, sandbox, benchmark, whatsapp, items, review, assistant):
     app.include_router(module.router)
 
 

@@ -14,8 +14,8 @@ export default function HonestUncertainty({ result, prominent = true }) {
     <section
       className="rounded-md p-5"
       style={{
-        background: prominent ? "rgba(136,136,160,0.06)" : "var(--bg-surface)",
-        border: `1px solid ${prominent ? "rgba(136,136,160,0.25)" : "var(--border-subtle)"}`,
+        background: prominent ? "rgba(113,113,122,0.06)" : "var(--bg-surface)",
+        border: `1px solid ${prominent ? "rgba(113,113,122,0.25)" : "var(--border-subtle)"}`,
       }}
     >
       <div className="mb-3 flex items-center gap-2">

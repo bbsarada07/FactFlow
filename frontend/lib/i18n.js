@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
+import { FIREBASE_ENABLED } from "@/lib/config";
 import { STRINGS } from "@/lib/strings";
 
 /** Interface languages. Fact-check and WhatsApp replies have their own language handling (backend). */
@@ -44,6 +45,8 @@ export function LanguageProvider({ children }) {
     } catch {
       /* private mode: the choice lasts for this visit */
     }
+    // Keep the choice with the person's profile, so it follows them to other devices.
+    if (FIREBASE_ENABLED) import("@/lib/firebase").then((f) => f.saveProfile({ language: code })).catch(() => {});
   }, []);
 
   const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);

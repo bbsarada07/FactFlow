@@ -85,10 +85,10 @@ function HarmBars({ harms }) {
               width={100}
               tickLine={false}
               axisLine={false}
-              tick={{ fill: "#8888A0", fontSize: 11, fontFamily: "JetBrains Mono, monospace" }}
+              tick={{ fill: "#71717a", fontSize: 11, fontFamily: "JetBrains Mono, monospace" }}
             />
-            <Tooltip content={<GlassTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-            <Bar dataKey="value" radius={[0, 6, 6, 0]} background={{ fill: "rgba(255,255,255,0.025)", radius: 6 }}>
+            <Tooltip content={<GlassTooltip />} cursor={{ fill: "rgba(9,9,11,0.03)" }} />
+            <Bar dataKey="value" radius={[0, 6, 6, 0]} background={{ fill: "rgba(9,9,11,0.025)", radius: 6 }}>
               {data.map((d) => (
                 <Cell key={d.name} fill={d.color} />
               ))}
@@ -137,7 +137,7 @@ export default function TrackerPage() {
 
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-8">
         {error && (
-          <div className="mb-6 rounded-md p-4 text-[14px]" style={{ background: "rgba(255,45,45,0.06)", border: "1px solid rgba(255,45,45,0.3)" }}>
+          <div className="mb-6 rounded-md p-4 text-[14px]" style={{ background: "rgba(225,29,46,0.06)", border: "1px solid rgba(225,29,46,0.3)" }}>
             {error}
           </div>
         )}

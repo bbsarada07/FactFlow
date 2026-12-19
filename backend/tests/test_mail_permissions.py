@@ -8,6 +8,7 @@
 * in a full connect + sync, the mailbox sees no DELETE, PUT or PATCH at all.
 """
 import inspect
+import os
 import re
 from pathlib import Path
 
@@ -24,9 +25,12 @@ FORBIDDEN_METHOD = re.compile(r"delete|trash|untrash|insert|import|batch|draft|f
 
 
 def code_files():
-    for path in REPO.rglob("*"):
-        if path.is_file() and path.suffix in CODE_SUFFIXES and not (set(path.relative_to(REPO).parts) & SKIP_DIRS):
-            yield path
+    for folder, dirs, files in os.walk(REPO):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]  # never walk into node_modules and the like
+        for name in files:
+            path = Path(folder, name)
+            if path.suffix in CODE_SUFFIXES and name not in SKIP_DIRS:
+                yield path
 
 
 def test_only_read_send_and_label_scopes_exist_in_the_code():

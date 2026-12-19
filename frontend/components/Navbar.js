@@ -46,44 +46,37 @@ export default function Navbar() {
       className="fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-2 px-3 sm:px-6"
       style={{
         height: "var(--nav-height)",
-        background: "rgba(4,4,7,0.85)",
-        backdropFilter: "blur(20px)",
-        WebkitBackdropFilter: "blur(20px)",
+        background: "rgba(250,250,250,0.8)",
+        backdropFilter: "saturate(1.6) blur(16px)",
+        WebkitBackdropFilter: "saturate(1.6) blur(16px)",
         borderBottom: "1px solid var(--border-subtle)",
       }}
     >
       <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="FactFlow home">
         <Logo size={26} />
-        <span className="hidden font-display text-[17px] font-bold tracking-tight sm:inline">FactFlow</span>
-        <span className="ml-1 hidden items-center gap-1.5 md:flex">
-          <span className="live-dot" />
-          <span className="mono text-[10px] font-medium tracking-[1.5px] text-red">LIVE</span>
-        </span>
+        <span className="hidden text-[16px] font-semibold tracking-[-0.02em] sm:inline">FactFlow</span>
       </Link>
 
-      <nav className="flex h-full items-stretch gap-1 sm:gap-2 md:gap-5 overflow-x-auto no-scrollbar nav-fade pr-8 md:pr-0">
+      <nav className="flex items-center gap-0.5 overflow-x-auto rounded-full border border-subtle bg-card/80 p-1 no-scrollbar nav-fade pr-8 md:pr-1">
         {LINKS.map((l) => {
           const active = l.match ? l.match(pathname) : l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
           return (
             <Link
               key={l.href}
               href={l.href}
-              className={`relative flex items-center px-1.5 text-[10.5px] sm:text-[12px] font-medium uppercase tracking-[1px] sm:tracking-[1.5px] transition-colors duration-200 shrink-0 ${
-                active ? "text-red" : "text-secondary hover:text-primary"
+              className={`relative flex shrink-0 items-center rounded-full px-3 py-1.5 text-[12.5px] sm:text-[13.5px] font-medium transition-colors duration-200 ${
+                active ? "bg-primary text-white" : "text-secondary hover:bg-hover hover:text-primary"
               }`}
             >
               {t(l.label)}
               {l.badge && needsYou > 0 && (
                 <span
                   className="mono ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-bold text-white"
-                  style={{ background: "#FF2D2D" }}
+                  style={{ background: "#e11d2e" }}
                   aria-label={t("nav.waiting", { n: needsYou })}
                 >
                   {needsYou > 99 ? "99+" : needsYou}
                 </span>
-              )}
-              {active && (
-                <span className="absolute inset-x-1 bottom-0 h-[2px] rounded-full bg-red" style={{ boxShadow: "0 0 12px #FF2D2D" }} />
               )}
             </Link>
           );
@@ -155,7 +148,7 @@ function AccountMenu() {
         ) : (
           <span
             className="mono flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold text-primary"
-            style={{ background: "rgba(255,45,45,0.2)" }}
+            style={{ background: "rgba(225,29,46,0.12)" }}
           >
             {initials(user)}
           </span>

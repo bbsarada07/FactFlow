@@ -1,15 +1,18 @@
-"""/api/auth: Sign in with Google, sign out, and who is signed in."""
-from fastapi import APIRouter, Depends, Query, Request, status
+"""/api/auth: sign in (Google, Firebase, emailed code), sign out, and who is signed in."""
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
 from loguru import logger
+from pydantic import BaseModel, Field
 
 from api.verify import RateLimiter
 from config import settings
-from services import auth, google_login, shield_runtime
+from services import auth, email_code, firebase_login, google_login, shield_runtime
 from services.auth import CurrentUser
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 login_limiter = RateLimiter(30, noun="sign-in attempts")
+code_limiter = RateLimiter(5, noun="sign-in codes", window=3600)  # emails to one address
+code_total_limiter = RateLimiter(100, noun="sign-in codes", window=3600)  # all addresses: protects the mailbox
 
 
 def _to_login(error: str) -> RedirectResponse:
@@ -48,7 +51,7 @@ async def google_callback(request: Request, code: str | None = Query(None, max_l
     if allowed and identity.email not in allowed:
         return _to_login("not_allowed")
     try:
-        user = await auth.upsert_google_user(identity.sub, identity.email, identity.name, identity.picture)
+        user = await auth.upsert_user(identity.sub, identity.email, identity.name, identity.picture)
     except PermissionError:
         return _to_login("account_conflict")
     token, csrf = await auth.create_session(user.id, request.headers.get("user-agent"))
@@ -59,12 +62,88 @@ async def google_callback(request: Request, code: str | None = Query(None, max_l
     return resp
 
 
+class FirebaseSignIn(BaseModel):
+    id_token: str = Field(min_length=20, max_length=8192)
+
+
+class CodeRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+
+
+class CodeCheck(CodeRequest):
+    code: str = Field(min_length=6, max_length=12)
+
+
+_STATUS = {"not_configured": 503, "google_unreachable": 503, "mail_failed": 502, "too_soon": 429, "bad_email": 422,
+           "email_not_verified": 403, "not_allowed": 403, "account_conflict": 409}
+
+
+def _refused(code: str, message: str) -> HTTPException:
+    return HTTPException(_STATUS.get(code, 401), {"code": code, "message": message})
+
+
+async def _start_session(request: Request, identity: google_login.GoogleIdentity, via: str) -> JSONResponse:
+    """The same invite list, account and session as Google sign-in, answered as JSON."""
+    allowed = auth.email_list(settings.ALLOWED_EMAILS)
+    if allowed and identity.email not in allowed:
+        raise _refused("not_allowed", "FactFlow is in private testing and this email is not on the invite list yet.")
+    try:
+        user = await auth.upsert_user(identity.sub, identity.email, identity.name, identity.picture)
+    except PermissionError as exc:
+        raise _refused("account_conflict", str(exc)) from None
+    token, csrf = await auth.create_session(user.id, request.headers.get("user-agent"))
+    await shield_runtime.audit().append(f"user:{user.email}", "signed_in", {"via": via}, user_id=user.id)
+    resp = JSONResponse({"user": user.to_dict(), "csrf_token": csrf})
+    auth.set_session_cookies(resp, token, csrf)
+    return resp
+
+
+@router.post("/firebase")
+async def firebase_sign_in(body: FirebaseSignIn, request: Request):
+    """Exchange a Firebase ID token (Google, or email and password) for a FactFlow session."""
+    login_limiter.check(request.client.host if request.client else "unknown")
+    try:
+        identity, provider = await firebase_login.verify(body.id_token)
+    except google_login.LoginError as exc:
+        logger.info(f"sign-in refused: {exc.code}")
+        raise _refused(exc.code, str(exc)) from None
+    return await _start_session(request, identity, f"firebase:{provider}")
+
+
+@router.post("/email-code", status_code=status.HTTP_202_ACCEPTED)
+async def send_email_code(body: CodeRequest, request: Request):
+    """Email a 6-digit sign-in code. The answer is the same whether or not the address has an account."""
+    login_limiter.check(request.client.host if request.client else "unknown")
+    try:
+        if not email_code.configured():
+            raise google_login.LoginError("not_configured", "Email codes are not set up on this server yet.")
+        email = email_code.clean_email(body.email)
+        code_limiter.check(email)
+        code_total_limiter.check("all")
+        await email_code.send_code(email)
+    except google_login.LoginError as exc:
+        raise _refused(exc.code, str(exc)) from None
+    return {"sent": True, "expires_in": int(email_code.CODE_TTL.total_seconds())}
+
+
+@router.post("/email-code/verify")
+async def verify_email_code(body: CodeCheck, request: Request):
+    """Sign in with the emailed code."""
+    login_limiter.check(request.client.host if request.client else "unknown")
+    try:
+        identity = await email_code.check_code(body.email, body.code)
+    except google_login.LoginError as exc:
+        raise _refused(exc.code, str(exc)) from None
+    return await _start_session(request, identity, "email_code")
+
+
 @router.get("/me")
 async def me(request: Request):
     """The signed-in user and the CSRF token to send with changes; 401 when signed out."""
     user = await auth.optional_user(request)
     if user is None:
-        return JSONResponse({"detail": "Not signed in", "google_configured": google_login.configured()},
+        return JSONResponse({"detail": "Not signed in", "google_configured": google_login.configured(),
+                             "firebase": firebase_login.configured(), "email_code": email_code.configured()},
                             status_code=status.HTTP_401_UNAUTHORIZED)
     from database import connection
     from database.models import User

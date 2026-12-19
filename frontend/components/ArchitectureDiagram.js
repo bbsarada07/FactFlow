@@ -10,16 +10,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 // Colours per kind of box: [accent, subtitle tint, fill]
 const KINDS = {
-  io: ["#F0F0F5", "#8888A0", "#111118"],
-  nano: ["#2979FF", "#6EA2FF", "#0D1220"],
-  ultra: ["#FF2D2D", "#FF6B6B", "#1A0709"],
+  io: ["#18181b", "#71717a", "#ffffff"],
+  nano: ["#2563eb", "#6EA2FF", "#0D1220"],
+  ultra: ["#e11d2e", "#FF6B6B", "#1A0709"],
   gate: ["#E8B400", "#F2CF5B", "#17130A"],
-  src: ["#8888A0", "#A8A8BC", "#111118"],
+  src: ["#71717a", "#A8A8BC", "#ffffff"],
   shield: ["#B04FD0", "#D08BE8", "#150A1A"],
-  ok: ["#00E676", "#5CF0A6", "#07160E"],
-  wait: ["#FF6B00", "#FF9A4D", "#1A0F06"],
-  block: ["#FF2D2D", "#FF6B6B", "#1A0709"],
-  agent: ["#FF2D2D", "#FF6B6B", "#1A0709"],
+  ok: ["#16a34a", "#5CF0A6", "#07160E"],
+  wait: ["#ea580c", "#FF9A4D", "#1A0F06"],
+  block: ["#e11d2e", "#FF6B6B", "#1A0709"],
+  agent: ["#e11d2e", "#FF6B6B", "#1A0709"],
 };
 const IDLE = "#34344A";
 
@@ -98,7 +98,7 @@ const FLOWS = {
       { id: "scan", col: 2, row: 1, title: "SHIELD SCAN",
         items: ["Hidden text", "Prompt injection", "Sender authenticity", "Links & QR codes", "Scam patterns", "Claims → fact-check"], kind: "shield", w: 176 },
       { id: "verdict", col: 3, row: 1, title: "RISK VERDICT",
-        items: [["SAFE", "#00E676"], ["SUSPICIOUS", "#FF6B00"], ["DANGEROUS", "#FF2D2D"]], kind: "shield" },
+        items: [["SAFE", "#16a34a"], ["SUSPICIOUS", "#ea580c"], ["DANGEROUS", "#e11d2e"]], kind: "shield" },
       { id: "plan", col: 4, row: 1, title: "PLANNER", sub: "uses verdict only", kind: "gate" },
       { id: "policy", col: 5, row: 1, title: "POLICY ENGINE", sub: "every step checked", kind: "gate" },
       { id: "ok", col: 6, row: 0, title: "DONE BY AGENT", sub: "routine & safe", kind: "ok", w: 156 },
@@ -332,7 +332,7 @@ function Box({ n, on, dim, onSelect }) {
         strokeDasharray={n.conditional ? "5 4" : undefined}
         style={{ transition: "stroke 0.35s" }}
       />
-      <text x={n.cx} y={top} fill="#F0F0F5" fontSize="14" fontWeight="600" fontFamily="Space Grotesk, sans-serif" textAnchor="middle" letterSpacing="0.4">
+      <text x={n.cx} y={top} fill="#18181b" fontSize="14" fontWeight="600" fontFamily="Space Grotesk, sans-serif" textAnchor="middle" letterSpacing="0.4">
         {n.title}
       </text>
       {n.sub && (
@@ -434,7 +434,7 @@ function Legend({ items }) {
         <span key={label} className="flex items-center gap-2">
           {kind === "dashed" ? (
             <svg width="22" height="8" aria-hidden="true">
-              <line x1="0" y1="4" x2="22" y2="4" stroke="#8888A0" strokeWidth="1.6" strokeDasharray="5 4" />
+              <line x1="0" y1="4" x2="22" y2="4" stroke="#71717a" strokeWidth="1.6" strokeDasharray="5 4" />
             </svg>
           ) : (
             <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: KINDS[kind][0] }} />
@@ -457,11 +457,11 @@ function StepList({ flow, step, onSelect }) {
         return (
           <li key={s.title} className="relative pb-3 pl-10 last:pb-0">
             {i < flow.steps.length - 1 && (
-              <span className="absolute left-[13px] top-7 bottom-0 w-px" style={{ background: active ? accent : "#2A2A3A" }} aria-hidden="true" />
+              <span className="absolute left-[13px] top-7 bottom-0 w-px" style={{ background: active ? accent : "#d4d4d8" }} aria-hidden="true" />
             )}
             <span
               className="mono absolute left-0 top-1 flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-semibold"
-              style={{ background: active ? accent : "#16161F", color: active ? "#040407" : "#8888A0", border: `1px solid ${active ? accent : "#2A2A3A"}` }}
+              style={{ background: active ? accent : "#f4f4f5", color: active ? "#ffffff" : "#71717a", border: `1px solid ${active ? accent : "#d4d4d8"}` }}
             >
               {i + 1}
             </span>
@@ -561,7 +561,7 @@ export default function ArchitectureDiagram() {
             className={`mono rounded-full border px-4 py-2 text-[11.5px] tracking-[1px] transition-colors ${
               key === flowKey ? "text-primary" : "border-subtle text-secondary hover:text-primary"
             }`}
-            style={key === flowKey ? { borderColor: "#FF2D2D", background: "rgba(255,45,45,0.1)" } : undefined}
+            style={key === flowKey ? { borderColor: "#e11d2e", background: "rgba(225,29,46,0.1)" } : undefined}
           >
             {f.tab.toUpperCase()}
           </button>
@@ -625,7 +625,7 @@ export default function ArchitectureDiagram() {
               tabIndex={-1}
               onClick={() => goTo(i)}
               className="h-1.5 rounded-full transition-all"
-              style={{ width: i === step ? 18 : 6, background: i === step ? accent : "#2A2A3A" }}
+              style={{ width: i === step ? 18 : 6, background: i === step ? accent : "#d4d4d8" }}
             />
           ))}
         </div>

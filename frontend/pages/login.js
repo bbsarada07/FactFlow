@@ -1,11 +1,22 @@
-import { Lock, MailCheck, ShieldCheck, Smartphone } from "lucide-react";
+import { Bot, Lock, ScanEye, Search } from "lucide-react";
 import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
+import EmailSignIn from "@/components/EmailSignIn";
 import Logo from "@/components/Logo";
-import { signInUrl, useAuth, useSignIn } from "@/lib/auth";
+import { leaveFirebase, postAuth, signInUrl, useAuth, useSignIn, waitForBackend } from "@/lib/auth";
+import { FIREBASE_ENABLED } from "@/lib/config";
+import { useLang } from "@/lib/i18n";
+
+const loadFirebase = () => import("@/lib/firebase");
+
+/** Only pages of this site, and never the login page itself. */
+function safeNext(path) {
+  if (typeof path !== "string" || !/^\/(?![/\\])/.test(path) || path.startsWith("/login")) return "/";
+  return path;
+}
 
 // Plain-language reasons for the error codes the backend puts in /login?error=...
 const ERRORS = {
@@ -22,17 +33,65 @@ const ERRORS = {
 };
 
 const POINTS = [
-  { icon: ShieldCheck, text: "Your own agent: fact-checks and email shielding that only you can see." },
-  { icon: MailCheck, text: "Connect your Gmail and every email is checked. Risky ones wait for you." },
-  { icon: Smartphone, text: "Check anything from the browser extension or WhatsApp, into the same account." },
+  { icon: Search, title: "Check a forward", text: "A cited verdict in about 30 seconds, with a reply ready in English, Hindi and Telugu." },
+  { icon: ScanEye, title: "See what an AI reads", text: "Hidden orders in emails (white or tiny text) are shown and blocked before any AI obeys." },
+  { icon: Bot, title: "An agent that asks first", text: "It handles routine Gmail. Money, passwords and strangers always wait for you." },
 ];
 
 export default function LoginPage() {
   const router = useRouter();
-  const { status } = useAuth();
-  const next = typeof router.query.next === "string" && router.query.next.startsWith("/") ? router.query.next : "/";
+  const { status, emailCode, refresh } = useAuth();
+  const { lang, setLang } = useLang();
+  const next = safeNext(router.query.next);
   const signIn = useSignIn(next);
-  const error = typeof router.query.error === "string" ? ERRORS[router.query.error] || "Sign-in did not complete. Please try again." : null;
+  const [message, setMessage] = useState(null); // from this page; replaces the one in the address
+  const [notice, setNotice] = useState(null);
+  const [google, setGoogle] = useState("idle"); // idle | checking | waking
+  const phase = FIREBASE_ENABLED ? google : signIn.phase;
+  const error = message || (typeof router.query.error === "string" && message !== "" ? ERRORS[router.query.error] || "Sign-in did not complete. Please try again." : null);
+  const showError = useCallback((text) => setMessage(text || ""), []);
+
+  // Load Firebase ahead of the click: browsers only allow the Google window right after it.
+  useEffect(() => {
+    if (FIREBASE_ENABLED) loadFirebase().catch(() => {});
+  }, []);
+
+  const finishFirebase = async (idToken, onWaiting) => {
+    await waitForBackend(onWaiting);
+    await postAuth("firebase", { id_token: idToken });
+    await refresh();
+    // The interface language follows the person; nothing here may hold up or undo the sign-in.
+    loadFirebase()
+      .then(async (f) => {
+        const profile = await f.loadProfile();
+        if (profile?.language && !window.localStorage.getItem("ff_ui_lang")) setLang(profile.language);
+        else await f.saveProfile({ language: lang });
+      })
+      .catch(() => {});
+  };
+
+  const finishCode = async () => {
+    await leaveFirebase();
+    await refresh();
+  };
+
+  const googleSignIn = async (event) => {
+    if (!FIREBASE_ENABLED) return signIn.go(event);
+    event.preventDefault();
+    if (google !== "idle") return undefined;
+    setGoogle("checking");
+    showError(null);
+    const f = await loadFirebase().catch(() => null);
+    try {
+      if (!f) throw new Error("Can't reach the sign-in service. Check your connection and try again.");
+      await finishFirebase(await f.googleIdToken(), () => setGoogle("waking"));
+    } catch (err) {
+      showError(f ? f.firebaseMessage(err) : err.message);
+    } finally {
+      setGoogle("idle");
+    }
+    return undefined;
+  };
 
   useEffect(() => {
     if (status === "signed_in") router.replace(next);
@@ -43,34 +102,54 @@ export default function LoginPage() {
       <Head>
         <title>Sign in — FactFlow</title>
       </Head>
-      <section
-        className="flex min-h-[calc(100vh-var(--nav-height))] items-center justify-center px-4 py-16"
-        style={{ background: "radial-gradient(ellipse 60% 50% at 50% 40%, rgba(255,45,45,0.07), transparent 70%)" }}
-      >
-        <div className="w-full max-w-md">
-          <div className="mb-8 flex flex-col items-center text-center">
-            <Logo size={44} />
-            <h1 className="mt-5 font-display text-[30px] font-bold tracking-tight text-primary">Sign in to FactFlow</h1>
-            <p className="mt-2 text-[15px] leading-relaxed text-secondary">
-              Your personal agent that fact-checks what you read and shields what you are asked to do.
+      <section className="relative flex min-h-[calc(100vh-var(--nav-height))] items-center justify-center overflow-hidden px-4 py-14">
+        <div aria-hidden="true" className="ff-dots pointer-events-none absolute inset-0" style={{ maskImage: "radial-gradient(ellipse 70% 60% at 50% 40%, #000 15%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse 70% 60% at 50% 40%, #000 15%, transparent 75%)" }} />
+        <div className="relative grid w-full max-w-5xl items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+          <div>
+            <Logo size={40} />
+            <h1 className="mt-6 text-[36px] font-semibold leading-[1.05] tracking-[-0.04em] text-primary sm:text-[48px]">
+              The AI that knows <span className="text-red">who its boss is.</span>
+            </h1>
+            <p className="mt-4 max-w-[46ch] text-[16px] leading-relaxed text-secondary">
+              Your own agent that fact-checks what you are told, runs your Gmail safely, and refuses orders hidden in the content it reads.
             </p>
+            <ul className="mt-8 hidden space-y-4 lg:block">
+              {POINTS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="flex items-start gap-3.5">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-subtle bg-card text-primary">
+                    <Icon size={17} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-[15px] font-semibold text-primary">{title}</span>
+                    <span className="block text-[14px] leading-relaxed text-secondary">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="rounded-lg border border-subtle bg-card p-6">
-            {router.query.signed_out && !error && (
+          <div className="ff-beam rounded-xl border border-subtle bg-card p-6 shadow-[0_24px_60px_-28px_rgba(9,9,11,0.3)] sm:p-8">
+            <h2 className="text-[22px] font-semibold tracking-[-0.03em] text-primary">Sign in to FactFlow</h2>
+            <p className="mb-6 mt-1 text-[14px] text-secondary">Free, and nothing to install. New here? Any of these creates your account.</p>
+            {(notice || router.query.verified) && !error && (
+              <p role="status" className="mb-4 rounded-lg border border-subtle bg-surface p-3 text-[13px] text-primary">
+                {notice || "Your email is verified. Sign in to continue."}
+              </p>
+            )}
+            {router.query.signed_out && !error && !notice && (
               <p className="mb-4 rounded-md border border-subtle bg-surface p-3 text-[13px] text-secondary">You are signed out.</p>
             )}
             {error && (
-              <p role="alert" className="mb-4 rounded-md border p-3 text-[13px] text-primary" style={{ borderColor: "rgba(255,45,45,0.5)", background: "rgba(255,45,45,0.08)" }}>
+              <p role="alert" className="mb-4 rounded-lg border p-3 text-[13px] text-primary" style={{ borderColor: "rgba(225,29,46,0.35)", background: "rgba(225,29,46,0.06)" }}>
                 {error}
               </p>
             )}
             <a
               href={signInUrl(next)}
-              onClick={signIn.go}
-              aria-busy={signIn.phase !== "idle"}
-              className="flex w-full items-center justify-center gap-3 rounded-md bg-white px-4 py-3 text-[15px] font-semibold text-[#1f1f1f] transition-opacity hover:opacity-90"
-              style={signIn.phase !== "idle" ? { opacity: 0.7, cursor: "progress" } : undefined}
+              onClick={googleSignIn}
+              aria-busy={phase !== "idle"}
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-active bg-white px-4 py-3 text-[15px] font-semibold text-[#1f1f1f] shadow-sm transition-colors hover:bg-hover"
+              style={phase !== "idle" ? { opacity: 0.7, cursor: "progress" } : undefined}
             >
               <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
                 <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -78,31 +157,30 @@ export default function LoginPage() {
                 <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
                 <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
               </svg>
-              {signIn.phase === "waking" ? "Waking up FactFlow…" : signIn.phase === "checking" ? "Connecting…" : "Continue with Google"}
+              {phase === "waking" ? "Waking up FactFlow…" : phase === "checking" ? "Connecting…" : "Continue with Google"}
             </a>
-            {signIn.phase === "waking" && (
+            {phase === "waking" && (
               <p className="mt-3 text-center text-[12.5px] text-muted">
-                The server sleeps when nobody has used it for a while. You will go to Google as soon as it is up (under a minute).
+                The server sleeps when nobody has used it for a while. It is ready in under a minute.
               </p>
             )}
-            <ul className="mt-6 space-y-3">
-              {POINTS.map(({ icon: Icon, text }) => (
-                <li key={text} className="flex items-start gap-3 text-[13.5px] text-secondary">
-                  <Icon size={16} className="mt-0.5 shrink-0 text-red" />
-                  {text}
-                </li>
-              ))}
-            </ul>
+            {status === "signed_out" && (FIREBASE_ENABLED || emailCode) && (
+              <>
+                <div className="my-5 flex items-center gap-3 text-[12.5px] text-muted">
+                  <span className="h-px flex-1 bg-[var(--border-subtle)]" /> or use your email <span className="h-px flex-1 bg-[var(--border-subtle)]" />
+                </div>
+                <EmailSignIn codes={emailCode} passwords={FIREBASE_ENABLED} firebase={FIREBASE_ENABLED ? loadFirebase : null} onFirebase={finishFirebase} onSession={finishCode} onError={showError} onNotice={setNotice} />
+              </>
+            )}
+            <p className="mt-6 flex items-start gap-2 text-[12.5px] leading-relaxed text-muted">
+              <Lock size={13} className="mt-0.5 shrink-0" />
+              FactFlow only needs your name and email. Gmail access is a separate, optional step in Settings, and you can
+              disconnect it any time. Passwords are handled by Google Firebase; FactFlow never sees or stores them.
+            </p>
+            <p className="mt-4 text-[13.5px] text-secondary">
+              <Link href="/about" className="font-medium text-primary hover:underline">How FactFlow works →</Link>
+            </p>
           </div>
-
-          <p className="mt-5 flex items-start gap-2 text-[12px] leading-relaxed text-muted">
-            <Lock size={13} className="mt-0.5 shrink-0" />
-            FactFlow asks Google only for your name and email to sign you in. Gmail access is a separate step in
-            Settings, and you can disconnect it at any time. No password is stored.
-          </p>
-          <p className="mt-3 text-center text-[13px] text-secondary">
-            <Link href="/about" className="hover:text-primary">How FactFlow works →</Link>
-          </p>
         </div>
       </section>
     </>

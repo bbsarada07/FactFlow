@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 import AgentProgress, { AGENT_DEFAULTS } from "@/components/AgentProgress";
+import Features from "@/components/Features";
 import ResultAlert from "@/components/ResultAlert";
 import VerdictCard from "@/components/VerdictCard";
 import { getIncidents, getPublicConfig, getResult, getStats, startVerification, streamUrl } from "@/lib/api";
@@ -21,7 +22,7 @@ const SCREENSHOT_RULE = "Only PNG or JPG screenshots up to 5 MB are supported.";
 const HEADLINE = [
   { text: "Rumours spread.", color: "var(--text-primary)" },
   { text: "Facts", color: "var(--text-secondary)" },
-  { text: "flow.", color: "var(--accent-red)", italic: true },
+  { text: "flow.", color: "var(--accent-red)" },
 ];
 
 /** Sourced incident line: every figure comes from the incidents table, shown with its source link. */
@@ -295,10 +296,10 @@ export default function VerifyPage() {
 
   // Deep link: /?claim=...&auto=true (used by the Incident Library)
   useEffect(() => {
-    if (!router.isReady || autoRan.current) return;
+    if (!router.isReady) return;
     const claim = typeof router.query.claim === "string" ? router.query.claim : "";
-    if (!claim) return;
-    autoRan.current = true;
+    if (!claim || autoRan.current === router.asPath) return;
+    autoRan.current = router.asPath;
     setText(claim);
     const auto = router.query.auto === "true";
     router.replace("/", undefined, { shallow: true });
@@ -339,23 +340,22 @@ export default function VerifyPage() {
           className="pointer-events-none absolute inset-[-10%]"
           style={{
             background:
-              "radial-gradient(ellipse 80% 60% at 50% -20%, rgba(255,45,45,0.08) 0%, transparent 60%), radial-gradient(ellipse 60% 40% at 80% 80%, rgba(41,121,255,0.05) 0%, transparent 50%)",
-            animation: "mesh-drift 18s ease-in-out infinite",
+              "radial-gradient(ellipse 70% 55% at 50% 0%, rgba(225,29,46,0.07) 0%, transparent 60%), radial-gradient(ellipse 50% 40% at 85% 70%, rgba(37,99,235,0.05) 0%, transparent 55%)",
           }}
         />
+        <div aria-hidden="true" className="ff-dots pointer-events-none absolute inset-0" style={{ maskImage: "radial-gradient(ellipse 60% 55% at 50% 35%, #000 20%, transparent 75%)", WebkitMaskImage: "radial-gradient(ellipse 60% 55% at 50% 35%, #000 20%, transparent 75%)" }} />
         <div className="relative mx-auto flex min-h-[calc(100vh-var(--nav-height))] max-w-5xl flex-col items-center justify-center px-4 py-16 text-center">
           <motion.div
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6, duration: 0.6, ease: EASE }}
-            className="mono mb-8 flex items-center gap-2.5 rounded-full border px-4 py-1.5 text-[10.5px] tracking-[3px] text-red sm:text-[11px]"
-            style={{ borderColor: "rgba(255,45,45,0.3)", background: "rgba(255,45,45,0.05)" }}
+            className="mb-7 flex items-center gap-2.5 rounded-full border border-subtle bg-card px-3.5 py-1.5 text-[13px] font-medium shadow-sm"
           >
             <span className="live-dot" />
-            {t("home.badge")}
+            <span className="ff-shine">{t("home.badge")}</span>
           </motion.div>
 
-          <h1 className="m-0 font-display font-bold leading-[0.98] tracking-[-0.03em]" style={{ fontSize: "clamp(42px, 10vw, 88px)" }}>
+          <h1 className="m-0 font-display font-semibold leading-[1] tracking-[-0.045em]" style={{ fontSize: "clamp(40px, 8vw, 78px)" }}>
             {HEADLINE.map((line, i) => (
               <motion.span
                 key={line.text}
@@ -380,7 +380,7 @@ export default function VerifyPage() {
               e.preventDefault();
               submit();
             }}
-            className={`mt-16 w-full max-w-[720px] rounded-xl border border-active bg-card p-5 text-left sm:p-6 ${running ? "glow-pulse" : ""}`}
+            className={`ff-beam mt-12 w-full max-w-[720px] rounded-xl border border-subtle bg-card p-5 text-left sm:p-6 ${running ? "glow-pulse" : ""}`}
             style={{ boxShadow: "var(--glow-red)" }}
           >
             <label htmlFor="claim" className="sr-only">
@@ -436,7 +436,7 @@ export default function VerifyPage() {
                 </button>
               </div>
               <LanguagePicker value={language} onChange={setLanguage} />
-              <button type="submit" className="btn-red w-full sm:w-auto" disabled={running}>
+              <button type="submit" data-tour="verify" className="btn-red w-full sm:w-auto" disabled={running}>
                 {running ? (
                   <>
                     <Loader2 size={16} style={{ animation: "spin 1s linear infinite" }} /> {t("home.verifying")}
@@ -491,7 +491,7 @@ export default function VerifyPage() {
             animate={{ opacity: 1, y: 0 }}
             role="status"
             className="mt-6 rounded-md p-5 text-[15px] leading-relaxed text-primary"
-            style={{ background: "rgba(136,136,160,0.06)", border: "1px solid rgba(136,136,160,0.25)", scrollMarginTop: 72 }}
+            style={{ background: "rgba(113,113,122,0.06)", border: "1px solid rgba(113,113,122,0.25)", scrollMarginTop: 72 }}
           >
             {withheldMessage}
           </motion.div>
@@ -509,7 +509,7 @@ export default function VerifyPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md p-4 text-[14px]"
-              style={{ background: "rgba(255,45,45,0.06)", border: "1px solid rgba(255,45,45,0.3)" }}
+              style={{ background: "rgba(225,29,46,0.06)", border: "1px solid rgba(225,29,46,0.3)" }}
             >
               <span className="text-primary">{error}</span>
               <button type="button" className="btn-ghost" onClick={() => submit()}>
@@ -536,7 +536,7 @@ export default function VerifyPage() {
           )}
 
           {result && (
-            <div ref={verdictRef} style={{ scrollMarginTop: 72 }}>
+            <div ref={verdictRef} data-tour="verdict" style={{ scrollMarginTop: 72 }}>
               <ResultAlert id={result.request_id} verdict={result.verdict} />
               <VerdictCard result={result} />
               <div className="mt-8 flex justify-center">
@@ -548,6 +548,7 @@ export default function VerifyPage() {
           )}
         </section>
       )}
+      {!result && !running && <Features />}
     </>
   );
 }

@@ -28,6 +28,9 @@ SESSION_COOKIE = "ff_session"
 CSRF_COOKIE = "ff_csrf"
 CSRF_HEADER = "x-csrf-token"
 EXTENSION_PREFIX = "ffx_"
+# Prefixes of User.google_sub for people who have not used Google sign-in.
+FIREBASE_SUB = "firebase:"
+EMAIL_SUB = "email:"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 TOUCH_EVERY = timedelta(minutes=5)
 
@@ -227,22 +230,39 @@ async def session_user(request: Request) -> CurrentUser:
 # -------------------------------------------------------------------------------------------- users
 
 
-async def upsert_google_user(sub: str, email: str, name: str | None, picture: str | None) -> User:
-    """Find or create the user for a verified Google identity; admins come from ADMIN_EMAILS."""
+def _is_google(sub: str) -> bool:
+    return not sub.startswith((FIREBASE_SUB, EMAIL_SUB))
+
+
+async def upsert_user(sub: str, email: str, name: str | None, picture: str | None) -> User:
+    """Find or create the user for a verified identity; admins come from ADMIN_EMAILS.
+
+    Every way of signing in proves the person owns `email`, so a password or emailed-code sign-in opens the account
+    that already has that address, and a first Google sign-in is attached to it. Two different Google accounts
+    claiming one address are refused rather than merged.
+    """
     email = email.strip().lower()
     role = "admin" if email in email_list(settings.ADMIN_EMAILS) else "user"
     now = utcnow()
     async with connection.session_factory()() as s:
         user = await s.scalar(select(User).where(User.google_sub == sub))
-        if user is None:
-            user = await s.scalar(select(User).where(User.email == email))
-            if user is not None and user.google_sub != sub:
-                # Same address, different Google account (e.g. deleted and recreated): refuse rather than merge.
+        same_email = await s.scalar(select(User).where(User.email == email))
+        if user is None and same_email is not None:
+            if _is_google(sub) and _is_google(same_email.google_sub):
                 raise PermissionError("This email is already linked to a different Google account.")
+            user = same_email
+            if _is_google(sub):
+                user.google_sub = sub
+        elif user is not None and same_email is not None and same_email.id != user.id:
+            raise PermissionError("This email already belongs to another account.")
         if user is None:
             user = User(google_sub=sub, email=email, created_at=now)
             s.add(user)
-        user.email, user.name, user.picture_url = email, (name or "")[:200] or None, (picture or "")[:2000] or None
+        user.email = email
+        if name or _is_google(sub):
+            user.name = (name or "")[:200] or None
+        if picture or _is_google(sub):
+            user.picture_url = (picture or "")[:2000] or None
         user.role, user.last_login_at = role, now
         await s.commit()
         await s.refresh(user)

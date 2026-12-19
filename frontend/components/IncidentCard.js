@@ -10,7 +10,7 @@ function Pill({ children }) {
 }
 
 export default function IncidentCard({ incident, index }) {
-  const accent = HARM_COLORS[incident.harm_type] || "#FF2D2D";
+  const accent = HARM_COLORS[incident.harm_type] || "#e11d2e";
   const v = verdictStyle(incident.verdict);
   const run = incident.latest_run;
   const href = `/?claim=${encodeURIComponent(incident.forward_text)}&auto=true`;
@@ -33,11 +33,11 @@ export default function IncidentCard({ incident, index }) {
             </div>
           </div>
           {incident.deaths > 0 ? (
-            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#FF2D2D", boxShadow: "0 0 24px rgba(255,45,45,0.35)" }}>
+            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#e11d2e", boxShadow: "0 0 24px rgba(225,29,46,0.35)" }}>
               💀 {incident.deaths} Deaths
             </span>
           ) : (
-            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#FF6B00" }}>
+            <span className="rounded-md px-3 py-1.5 font-display text-[14px] font-bold text-white" style={{ background: "#ea580c" }}>
               ⚠️ High Impact
             </span>
           )}
@@ -103,7 +103,7 @@ export default function IncidentCard({ incident, index }) {
       <Link
         href={href}
         className="flex w-full items-center justify-center gap-2 py-4 font-display text-[15px] font-semibold tracking-[1px] text-white transition-all hover:brightness-110"
-        style={{ background: "#FF2D2D" }}
+        style={{ background: "#e11d2e" }}
       >
         RUN THIS CLAIM NOW <ArrowRight size={17} />
       </Link>

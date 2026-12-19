@@ -1,0 +1,22 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "FactFlow",
+        "supportEmail": "prabhas@auren3d.com",
+        "authorizedRedirectUris": [
+          "https://factflow-757ec.firebaseapp.com/__/auth/handler",
+          "http://localhost",
+          "https://factflow.140-245-208-113.sslip.io"
+        ]
+      }
+    }
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

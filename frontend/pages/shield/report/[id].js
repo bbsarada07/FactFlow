@@ -325,10 +325,10 @@ export default function EmailTrustReportPage() {
               style={{
                 borderLeft: `5px solid ${
                   v?.label === "SAFE"
-                    ? "#00E676"
+                    ? "#16a34a"
                     : v?.label === "SUSPICIOUS"
-                    ? "#FF6B00"
-                    : "#FF2D2D"
+                    ? "#ea580c"
+                    : "#e11d2e"
                 }`,
               }}
             >
@@ -342,10 +342,10 @@ export default function EmailTrustReportPage() {
                     style={{
                       color:
                         v?.label === "SAFE"
-                          ? "#00E676"
+                          ? "#16a34a"
                           : v?.label === "SUSPICIOUS"
-                          ? "#FF6B00"
-                          : "#FF2D2D",
+                          ? "#ea580c"
+                          : "#e11d2e",
                     }}
                   >
                     {v?.score}
@@ -372,10 +372,10 @@ export default function EmailTrustReportPage() {
                   value={v?.confidence ?? 0.8}
                   color={
                     v?.label === "SAFE"
-                      ? "#00E676"
+                      ? "#16a34a"
                       : v?.label === "SUSPICIOUS"
-                      ? "#FF6B00"
-                      : "#FF2D2D"
+                      ? "#ea580c"
+                      : "#e11d2e"
                   }
                   size={90}
                 />
@@ -411,10 +411,12 @@ export default function EmailTrustReportPage() {
             </div>
 
             {/* What you see vs What the AI reads */}
-            <VisibleVsAiReads
-              visibleVsRaw={report.visible_vs_raw}
-              hiddenContent={components?.hidden_content}
-            />
+            <div data-tour="ai-reads">
+              <VisibleVsAiReads
+                visibleVsRaw={report.visible_vs_raw}
+                hiddenContent={components?.hidden_content}
+              />
+            </div>
 
             {/* Policy Decisions & Proposed Actions */}
             <Accordion

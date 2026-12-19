@@ -17,7 +17,7 @@ export default function ConfidenceBand({ band = "low", color, archive = false })
             animate={{ opacity: 1, scaleX: 1 }}
             transition={{ delay: 0.3 + i * 0.12, duration: 0.4 }}
             style={{
-              background: !archive && i < filled ? color : "rgba(255,255,255,0.08)",
+              background: !archive && i < filled ? color : "rgba(9,9,11,0.08)",
               boxShadow: !archive && i < filled ? `0 0 10px ${color}66` : "none",
             }}
           />

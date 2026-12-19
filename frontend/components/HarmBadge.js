@@ -50,9 +50,9 @@ export function TierBadge({ tier }) {
 
 export function StanceBadge({ stance }) {
   const map = {
-    REFUTES: { c: "#FF2D2D", t: "REFUTES CLAIM" },
-    SUPPORTS: { c: "#00E676", t: "SUPPORTS CLAIM" },
-    NEUTRAL: { c: "#8888A0", t: "CONTEXT" },
+    REFUTES: { c: "#e11d2e", t: "REFUTES CLAIM" },
+    SUPPORTS: { c: "#16a34a", t: "SUPPORTS CLAIM" },
+    NEUTRAL: { c: "#71717a", t: "CONTEXT" },
   };
   const s = map[stance] || map.NEUTRAL;
   return (

@@ -1,31 +1,31 @@
 export const VERDICTS = {
   FALSE: {
     label: "FALSE",
-    color: "#FF2D2D",
+    color: "#e11d2e",
     text: "#fff",
-    gradient: "linear-gradient(135deg, rgba(255,45,45,0.15), transparent)",
-    soft: "rgba(255,45,45,0.12)",
+    gradient: "linear-gradient(135deg, rgba(225,29,46,0.15), transparent)",
+    soft: "rgba(225,29,46,0.12)",
   },
   TRUE: {
     label: "TRUE",
-    color: "#00E676",
+    color: "#16a34a",
     text: "#04140b",
-    gradient: "linear-gradient(135deg, rgba(0,230,118,0.12), transparent)",
-    soft: "rgba(0,230,118,0.12)",
+    gradient: "linear-gradient(135deg, rgba(22,163,74,0.12), transparent)",
+    soft: "rgba(22,163,74,0.12)",
   },
   MISLEADING: {
     label: "MISLEADING",
-    color: "#FF6B00",
+    color: "#ea580c",
     text: "#fff",
-    gradient: "linear-gradient(135deg, rgba(255,107,0,0.12), transparent)",
-    soft: "rgba(255,107,0,0.12)",
+    gradient: "linear-gradient(135deg, rgba(234,88,12,0.12), transparent)",
+    soft: "rgba(234,88,12,0.12)",
   },
   UNVERIFIED: {
     label: "UNVERIFIED",
-    color: "#8888A0",
+    color: "#71717a",
     text: "#fff",
-    gradient: "linear-gradient(135deg, rgba(136,136,160,0.08), transparent)",
-    soft: "rgba(136,136,160,0.12)",
+    gradient: "linear-gradient(135deg, rgba(113,113,122,0.08), transparent)",
+    soft: "rgba(113,113,122,0.12)",
   },
   SATIRE: {
     label: "SATIRE",
@@ -39,23 +39,23 @@ export const VERDICTS = {
 export const verdictStyle = (v) => VERDICTS[v] || VERDICTS.UNVERIFIED;
 
 export const HARM_COLORS = {
-  VIOLENCE: "#FF2D2D",
-  HEALTH: "#FF6B00",
+  VIOLENCE: "#e11d2e",
+  HEALTH: "#ea580c",
   COMMUNAL: "#B04FD0",
-  ELECTORAL: "#2979FF",
+  ELECTORAL: "#2563eb",
   FINANCIAL: "#E8B400",
   REPUTATIONAL: "#00B8D4",
-  NONE: "#8888A0",
+  NONE: "#71717a",
 };
 
 export const LEVEL_COLORS = {
-  CRITICAL: "#FF2D2D",
-  HIGH: "#FF6B00",
+  CRITICAL: "#e11d2e",
+  HIGH: "#ea580c",
   MEDIUM: "#E8B400",
-  LOW: "#00E676",
+  LOW: "#16a34a",
 };
 
-export const TIER_COLORS = { 1: "#00E676", 2: "#2979FF", 3: "#FF6B00", 4: "#FF2D2D" };
+export const TIER_COLORS = { 1: "#16a34a", 2: "#2563eb", 3: "#ea580c", 4: "#e11d2e" };
 
 export const PLATFORM_ICONS = {
   whatsapp: "📱",

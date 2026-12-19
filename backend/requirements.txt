@@ -38,9 +38,10 @@ loguru==0.7.3
 
 # Shield (email and message scanning)
 pyyaml==6.0.3
-pypdf==6.21.2
+pypdf==6.21.4
 opencv-python-headless==4.14.0.94  # QR codes in images (quishing)
-dnspython==2.9.0  # optional SPF/DMARC record checks (ENABLE_DNS_CHECKS)
+dnspython==2.9.2  # optional SPF/DMARC record checks (ENABLE_DNS_CHECKS)
+google-auth==2.63.7  # checks Firebase sign-in tokens
 cryptography==50.0.2  # encrypts stored Gmail OAuth tokens (Fernet)
 
 # Semantic retrieval (RAG v1)

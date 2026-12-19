@@ -1,0 +1,8 @@
+# FactFlow — added to ~/auren/Caddyfile. The web container joins auren_default with the alias factflow-web.
+factflow.140-245-208-113.sslip.io {
+	reverse_proxy factflow-web:3000 {
+		header_up X-Real-IP {client_ip}
+		# live fact checks stream their progress; send each event at once
+		flush_interval -1
+	}
+}

@@ -2,33 +2,33 @@ import { CheckCircle2, AlertTriangle, ShieldAlert, ShieldCheck, Shield } from "l
 
 export const SHIELD_COLORS = {
   SAFE: {
-    color: "#00E676",
-    bg: "rgba(0, 230, 118, 0.12)",
-    border: "rgba(0, 230, 118, 0.4)",
-    glow: "0 0 16px rgba(0, 230, 118, 0.25)",
+    color: "#16a34a",
+    bg: "rgba(22,163,74, 0.12)",
+    border: "rgba(22,163,74, 0.4)",
+    glow: "0 0 16px rgba(22,163,74, 0.25)",
     text: "#04140b",
     icon: ShieldCheck,
   },
   SUSPICIOUS: {
-    color: "#FF6B00",
-    bg: "rgba(255, 107, 0, 0.12)",
-    border: "rgba(255, 107, 0, 0.4)",
-    glow: "0 0 16px rgba(255, 107, 0, 0.25)",
+    color: "#ea580c",
+    bg: "rgba(234,88,12, 0.12)",
+    border: "rgba(234,88,12, 0.4)",
+    glow: "0 0 16px rgba(234,88,12, 0.25)",
     text: "#fff",
     icon: AlertTriangle,
   },
   DANGEROUS: {
-    color: "#FF2D2D",
-    bg: "rgba(255, 45, 45, 0.14)",
-    border: "rgba(255, 45, 45, 0.45)",
-    glow: "0 0 18px rgba(255, 45, 45, 0.3)",
+    color: "#e11d2e",
+    bg: "rgba(225,29,46, 0.14)",
+    border: "rgba(225,29,46, 0.45)",
+    glow: "0 0 18px rgba(225,29,46, 0.3)",
     text: "#fff",
     icon: ShieldAlert,
   },
   UNKNOWN: {
-    color: "#8888A0",
-    bg: "rgba(136, 136, 160, 0.12)",
-    border: "rgba(136, 136, 160, 0.3)",
+    color: "#71717a",
+    bg: "rgba(113,113,122, 0.12)",
+    border: "rgba(113,113,122, 0.3)",
     glow: "none",
     text: "#fff",
     icon: Shield,
@@ -65,11 +65,11 @@ export default function ShieldBadge({ label = "SAFE", size = "md", showIcon = tr
 
 export function ActionBadge({ decision }) {
   const map = {
-    ALLOW: { c: "#00E676", bg: "rgba(0,230,118,0.1)", b: "rgba(0,230,118,0.3)" },
-    REQUIRE_APPROVAL: { c: "#FF6B00", bg: "rgba(255,107,0,0.1)", b: "rgba(255,107,0,0.3)" },
-    BLOCK: { c: "#FF2D2D", bg: "rgba(255,45,45,0.1)", b: "rgba(255,45,45,0.3)" },
+    ALLOW: { c: "#16a34a", bg: "rgba(22,163,74,0.1)", b: "rgba(22,163,74,0.3)" },
+    REQUIRE_APPROVAL: { c: "#ea580c", bg: "rgba(234,88,12,0.1)", b: "rgba(234,88,12,0.3)" },
+    BLOCK: { c: "#e11d2e", bg: "rgba(225,29,46,0.1)", b: "rgba(225,29,46,0.3)" },
   };
-  const d = map[decision] || { c: "#8888A0", bg: "rgba(136,136,160,0.1)", b: "rgba(136,136,160,0.2)" };
+  const d = map[decision] || { c: "#71717a", bg: "rgba(113,113,122,0.1)", b: "rgba(113,113,122,0.2)" };
 
   return (
     <span
