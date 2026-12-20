@@ -27,8 +27,8 @@ whether the claims in your messages are true. It works in English, Hindi and Tel
 |---|---|
 | Team lead | **B. Bhuvana Sarada** |
 | Member 1 | **S. Lakshmi Aashritha** |
-| Member 2 | **N. Akshaya** |
-| Member 3 | **A. Harshitha** |
+| Member 2 | **A. Harshitha** |
+| Member 3 | **N. Akshaya** |
 
 ---
 
