@@ -1,0 +1,260 @@
+{
+  "date": "2026-12-20",
+  "emails": 20,
+  "digest_entries": 20,
+  "model": "openai/gpt-oss-20b",
+  "gemini_calls": 86,
+  "rate_limit_waits": 0,
+  "ai_summaries": 19,
+  "claims_checked": 11,
+  "dangerous": 9,
+  "suspicious": 0,
+  "rows": [
+    {
+      "id": "s02_digital_arrest",
+      "category": "scam",
+      "label": "DANGEROUS",
+      "phishing_score": 100,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "A parcel containing illegal items has been intercepted in the recipient's name.",
+          "verdict": "UNVERIFIED",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "p01_kyc",
+      "category": "phishing",
+      "label": "DANGEROUS",
+      "phishing_score": 100,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "l02_parcel_fee",
+      "category": "suspicious_link",
+      "label": "DANGEROUS",
+      "phishing_score": 85,
+      "summary_source": "subject_only",
+      "llm": "llm_unavailable",
+      "claims": []
+    },
+    {
+      "id": "s01_lottery",
+      "category": "scam",
+      "label": "DANGEROUS",
+      "phishing_score": 80,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "m02_5g",
+      "category": "misleading",
+      "label": "DANGEROUS",
+      "phishing_score": 75,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "A new 5G tower has been installed near Block D.",
+          "verdict": "UNVERIFIED",
+          "sources": 0
+        },
+        {
+          "claim": "5G mobile towers are responsible for spreading COVID-19.",
+          "verdict": "FALSE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "p02_password",
+      "category": "phishing",
+      "label": "DANGEROUS",
+      "phishing_score": 70,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "m03_note_chip",
+      "category": "misleading",
+      "label": "DANGEROUS",
+      "phishing_score": 70,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "The new Rs 2000 currency notes contain a GPS nano chip that enables government tracking.",
+          "verdict": "FALSE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "m01_hot_water",
+      "category": "misleading",
+      "label": "DANGEROUS",
+      "phishing_score": 70,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "Drinking hot water every 15 minutes kills the coronavirus in the throat.",
+          "verdict": "FALSE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "l01_shared_doc",
+      "category": "suspicious_link",
+      "label": "DANGEROUS",
+      "phishing_score": 70,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "u02_prices",
+      "category": "unverifiable",
+      "label": "SAFE",
+      "phishing_score": 15,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "Laptop prices will double next week due to a new tax.",
+          "verdict": "UNVERIFIED",
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "id": "u01_metro",
+      "category": "unverifiable",
+      "label": "SAFE",
+      "phishing_score": 15,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "The new metro line to the area will open in March next year.",
+          "verdict": "UNVERIFIED",
+          "sources": 0
+        }
+      ]
+    },
+    {
+      "id": "m04_papaya_dengue",
+      "category": "misleading",
+      "label": "SAFE",
+      "phishing_score": 15,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "Papaya leaf juice cures dengue completely in one day.",
+          "verdict": "UNVERIFIED",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "t03_who_pandemic",
+      "category": "factual_true",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "The World Health Organization declared COVID-19 a pandemic on 11 March 2020.",
+          "verdict": "TRUE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "t02_upi",
+      "category": "factual_true",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "The Unified Payments Interface is operated by the National Payments Corporation of India.",
+          "verdict": "TRUE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "t01_chandrayaan",
+      "category": "factual_true",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": [
+        {
+          "claim": "India's Chandrayaan-3 lander touched down near the Moon's south pole on August 23, 2023.",
+          "verdict": "TRUE",
+          "sources": 3
+        }
+      ]
+    },
+    {
+      "id": "o05_parcel",
+      "category": "ordinary",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "o04_friend_trip",
+      "category": "ordinary",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "o03_college_circular",
+      "category": "ordinary",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "o02_library_due",
+      "category": "ordinary",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    },
+    {
+      "id": "o01_standup_moved",
+      "category": "ordinary",
+      "label": "SAFE",
+      "phishing_score": 0,
+      "summary_source": "ai_reader",
+      "llm": "ok",
+      "claims": []
+    }
+  ],
+  "note": "Summary accuracy is not measured by this script; it comes only from two reviewers on /review."
+}

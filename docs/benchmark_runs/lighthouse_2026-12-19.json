@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-19",
+  "tool": "Lighthouse 12.8.2, Chrome headless, mobile form factor, 360x740 at 2x",
+  "build": "working tree of branch phase2-completion on top of 0dd2054 (uncommitted at measurement time), next build + next start",
+  "backend": "local FastAPI on a throwaway SQLite database, Gmail poller, keep-alive, Twilio and model keys switched off",
+  "signed_in_method": "a synthetic local account (tester@home.example) with a session created in the throwaway database; the session cookie is sent as a request header. No real account or production data was used.",
+  "report_page_email": "demo 04_white_on_white_injection analysed in rules mode",
+  "horizontal_overflow": "none on all 12 pages at 360, 375 and 390 px, in English and Telugu (elements inside scrolling containers excluded; body overflow-x:hidden does not hide a failure because each element's right edge is measured)",
+  "known_remaining": "signed-out pages: errors-in-console = the expected 401 from GET /api/auth/me (the signed-out session check)",
+  "pages": [
+    {
+      "page": "login",
+      "path": "/login",
+      "signed_in": false,
+      "accessibility": 100,
+      "best_practices": 96,
+      "failing_audits": [
+        "errors-in-console"
+      ]
+    },
+    {
+      "page": "about",
+      "path": "/about",
+      "signed_in": false,
+      "accessibility": 100,
+      "best_practices": 96,
+      "failing_audits": [
+        "errors-in-console"
+      ]
+    },
+    {
+      "page": "accuracy",
+      "path": "/accuracy",
+      "signed_in": false,
+      "accessibility": 100,
+      "best_practices": 96,
+      "failing_audits": [
+        "errors-in-console"
+      ]
+    },
+    {
+      "page": "privacy",
+      "path": "/privacy",
+      "signed_in": false,
+      "accessibility": 100,
+      "best_practices": 96,
+      "failing_audits": [
+        "errors-in-console"
+      ]
+    },
+    {
+      "page": "home",
+      "path": "/",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "inbox",
+      "path": "/shield",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "report",
+      "path": "/shield/report/<id>",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "approvals",
+      "path": "/shield/approvals",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "tasks",
+      "path": "/shield/tasks",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "digest",
+      "path": "/shield/digest",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "settings",
+      "path": "/settings",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    },
+    {
+      "page": "review",
+      "path": "/review",
+      "signed_in": true,
+      "accessibility": 100,
+      "best_practices": 100,
+      "failing_audits": []
+    }
+  ]
+}
